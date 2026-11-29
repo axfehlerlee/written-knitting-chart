@@ -9,7 +9,7 @@ function element(tag, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
-let pdfPages=null;
+let pdfPages=null, edition=null;
 let pageNumber=1;
 function sourcePage(number) {
   if(!pdfPages||number<1||number>pdfPages.length)return;
@@ -19,11 +19,14 @@ function sourcePage(number) {
 function render(follow=false) {
   chart.replaceChildren();
   statusLine.className = '';
+  source.readOnly=Boolean(edition);
+  document.querySelector('#viewer label').textContent=edition?'현재 페이지의 원문 텍스트':'현재 페이지의 추출 텍스트 · 수정 가능';
   const pages = pdfPages || source.value.split('\f');
-  const sizes = WrittenChart.sizesIn(pages);
+  const sizes = edition ? jacketSizes[edition] : WrittenChart.sizesIn(pages);
   const previous = size.value;
   size.replaceChildren(...(sizes.length ? sizes : ['공통']).map(value => new Option(value,value)));
   if (sizes.includes(previous)) size.value = previous;
+  if(edition){showJacketChart(edition,size.value);return;}
   try {
     if (!pages.some(page=>page.trim())) { statusLine.textContent = pdfPages?'추출할 텍스트가 없어요. 원문을 보며 현재 페이지에 단별 지시를 입력하세요.':'왼쪽에 도안을 입력하세요.'; return; }
     const {rows,pending} = WrittenChart.extract(pages,size.value);
@@ -58,6 +61,6 @@ size.addEventListener('change',()=>render(true));
 document.querySelector('#sample').onclick=()=>{document.dispatchEvent(new Event('pdf-reset'));source.value=sample;render();};
 render();
 
-document.addEventListener('pdf-ready',event=>{pdfPages=event.detail;sourcePage(1);render(true);});
+document.addEventListener('pdf-ready',event=>{pdfPages=event.detail.pages;edition=event.detail.edition;sourcePage(1);render(true);});
 document.addEventListener('pdf-go',event=>sourcePage(event.detail));
-document.addEventListener('pdf-reset',()=>{pdfPages=null;pageNumber=1;source.value='';render();});
+document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;pageNumber=1;source.value='';render();});

@@ -40,6 +40,7 @@ async function show(number){
     const task=page.render({canvas,viewport});rendering=task;await task.promise;
     if(stamp!==paint)return;
     canvas.id='page-image';canvas.setAttribute('aria-label',number+'쪽 원문');old.replaceWith(canvas);
+    document.dispatchEvent(new CustomEvent("page-painted",{detail:{number,canvas}}));
   }catch(error){if(stamp===paint)message.textContent='원문 페이지를 표시할 수 없어요.';}
 }
 document.addEventListener('pdf-page',event=>show(event.detail));
@@ -54,6 +55,9 @@ fileInput.onchange=async()=>{
     const pdf=await import('./vendor/pdfjs/build/pdf.min.mjs');
     pdf.GlobalWorkerOptions.workerSrc=new URL('build/pdf.worker.min.mjs',library).href;
     const bytes=await file.arrayBuffer();if(stamp!==revision)return;
+    const digest=await crypto.subtle.digest("SHA-256",bytes);
+    if(stamp!==revision)return;
+    const key=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
     const task=pdf.getDocument({data:new Uint8Array(bytes),isEvalSupported:false,enableXfa:false,
       cMapUrl:new URL('cmaps/',library).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',library).href,wasmUrl:new URL('wasm/',library).href});
     loading=task;
@@ -64,6 +68,23 @@ fileInput.onchange=async()=>{
     }
     if(stamp!==revision)return;
     doc=opened;viewer.hidden=false;message.textContent=file.name;
-    document.dispatchEvent(new CustomEvent('pdf-ready',{detail:pages}));
+    document.dispatchEvent(new CustomEvent('pdf-ready',{detail:{pages,edition:jacketEditions[key]}}));
   }catch(error){if(stamp===revision){reset();message.textContent=error.name==='PasswordException'?'암호를 해제한 PDF를 선택하세요.':'PDF를 열 수 없어요. 파일을 확인하세요.';}}
 };
+let crop=null;
+document.addEventListener('pdf-reset',()=>{crop=null;});
+document.addEventListener('chart-crop',event=>{crop=event.detail;});
+document.addEventListener('page-painted',event=>{
+  if(!crop || !crop.image.isConnected || crop.part.page!==event.detail.number)return;
+  const {part,n,image}=crop,{canvas}=event.detail;
+  const coords=part.box(n);
+  const strip=coords.map((v,i)=>v*(i%2?canvas.height:canvas.width));
+  const [x,y,w,h]=strip;
+  image.width=Math.max(1,Math.round(part.vertical?h:w));
+  image.height=Math.max(1,Math.round(part.vertical?w:h));
+  const ctx=image.getContext('2d');
+  if(part.vertical){ctx.translate(0,image.height);ctx.rotate(-Math.PI/2);}
+  ctx.drawImage(canvas,x,y,w,h,0,0,w,h);
+  image.setAttribute('aria-label',part.name+' '+n+'단');
+  image.dataset.ready='true';
+});
