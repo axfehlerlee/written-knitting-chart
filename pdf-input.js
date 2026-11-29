@@ -83,7 +83,9 @@ document.addEventListener('page-painted',event=>{
   const {part,n,image}=crop,{canvas}=event.detail;
   const coords=part.box(n);
   const strip=coords.map((v,i)=>v*(i%2?canvas.height:canvas.width));
-  const [x,y,w,h]=strip;
+  // 격자선 양쪽의 원본 픽셀 보존. 소수 좌표 재표본화로 가는 기호가 흐려지는 현상 방지.
+  const x=Math.floor(strip[0]),y=Math.floor(strip[1]);
+  const w=Math.ceil(strip[0]+strip[2])-x,h=Math.ceil(strip[1]+strip[3])-y;
   image.width=Math.max(1,Math.round(part.vertical?h:w));
   image.height=Math.max(1,Math.round(part.vertical?w:h));
   const ctx=image.getContext('2d');

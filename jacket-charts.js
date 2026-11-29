@@ -75,8 +75,14 @@ function showJacketChart(edition,size){
       for(const button of buttons.children)button.setAttribute('aria-pressed',String(Number(button.value)===n));
       image.dataset.ready='false';
       const face=jacketFace(edition,part,n);
-      const direction=face==='안면'?'왼쪽 → 오른쪽':face?'오른쪽 ← 왼쪽':'';
+      const direction=face==='안면'?'왼쪽에서 오른쪽으로 →':face?'오른쪽에서 왼쪽으로 ←':'';
       statusLine.textContent=[size,face,direction,part.rows?'서술 도식 · │ 겉뜨기, ─ 안뜨기 (작업 기호)':'원본 차트'].filter(Boolean).join(' · ');
+      if(!part.rows){
+        const ws=face==='안면';
+        const blankIsKnit=edition==='esther'?!ws:ws;
+        const mark=edition==='esther'?'점':'세로선';
+        statusLine.textContent+=' · 빈칸 '+(blankIsKnit?'겉뜨기':'안뜨기')+' · '+mark+' '+(blankIsKnit?'안뜨기':'겉뜨기');
+      }
       if(part.rows){
         const groups=shapedGroups(part,n,edition);
         const cells=groups||writtenCells(part,n,edition);
