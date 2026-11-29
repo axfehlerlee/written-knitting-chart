@@ -29,17 +29,20 @@ async function show(number){
   const stamp=++paint;current=number;
   label.textContent=number+' / '+doc.numPages+'쪽';prev.disabled=number===1;next.disabled=number===doc.numPages;
   rendering?.cancel();
-  const old=document.querySelector('#page-image');old.hidden=true;
+  const old=document.querySelector('#page-image');if(old.dataset.page===String(number) && old.dataset.revision===String(revision)){
+    queueMicrotask(()=>{if(stamp===paint)document.dispatchEvent(new CustomEvent('page-painted',{detail:{number,canvas:old}}));});return;
+  }
+  old.hidden=true;
   try{
     const page=await doc.getPage(number);
     if(stamp!==paint)return;
     const base=page.getViewport({scale:1});
-    const width=Math.min(2000,Math.max(720,viewer.clientWidth*devicePixelRatio));
+    const width=Math.min(2000,Math.max(1800,viewer.clientWidth*devicePixelRatio));
     const viewport=page.getViewport({scale:Math.min(width/base.width,2400/base.height)});
     const canvas=document.createElement('canvas');canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
     const task=page.render({canvas,viewport});rendering=task;await task.promise;
     if(stamp!==paint)return;
-    canvas.id='page-image';canvas.setAttribute('aria-label',number+'쪽 원문');old.replaceWith(canvas);
+    canvas.dataset.page=number;canvas.dataset.revision=revision;canvas.id='page-image';canvas.setAttribute('aria-label',number+'쪽 원문');old.replaceWith(canvas);
     document.dispatchEvent(new CustomEvent("page-painted",{detail:{number,canvas}}));
   }catch(error){if(stamp===paint)message.textContent='원문 페이지를 표시할 수 없어요.';}
 }

@@ -28,24 +28,56 @@ function jacketParts(edition,size) {
     return [29/447,(bottom-n*pitch)/632,256/447,pitch/632];
   }});
 }
-function showJacketChart(edition,size){
+function reviewedParts(edition,size){
   const parts=jacketParts(edition,size);
+  if ((edition==='bag' && size==='3') || (edition==='esther' && size==='L')){
+    const sizePt=edition==='bag'?[1190.55,841.89]:[595.276,841.89];
+    // 원본 격자 경계의 PDF 포인트 좌표. 첫 단 시작선과 끝 단 종료선.
+    const grids=edition==='bag'?[
+      [567.17,131.17,79,1110],[666.2,148.9,356,1092],[651.84,134.7,129,866],[546.84,263.34,177,964]
+    ]:[[98.84,522.17,38,781],[96,511.34,432,790],[97.67,516.67,31,392],[714.17,439.17,36,387]];
+    parts.forEach((part,i)=>{
+      const [first,last,lo,hi]=grids[i],step=(last-first)/part.count;
+      part.box=n=>{
+        const a=first+(n-1)*step,b=first+n*step;
+        const low=Math.min(a,b)-0.48,span=Math.abs(step)+0.96;
+        const rect=part.vertical?[low,lo,span,hi-lo]:[lo,low,hi-lo,span];
+        return rect.map((v,j)=>v/sizePt[j%2]);
+      };
+    });
+  }
+  if(edition==='bag' && size==='3'){
+    const setup=parts.map(part=>({...part,name:part.name+' 준비단',count:part.page===11?2:1,
+      box:n=>part.box(n-(part.page===11?2:1))}));
+    parts.push(...setup);
+  }
+  parts.push(...writtenJacketParts(edition,size));
+  return parts;
+}
+function showJacketChart(edition,size){
+  const parts=reviewedParts(edition,size);
   const select=element('select');select.id='chart-part';select.setAttribute('aria-label','차트 구간');
   parts.forEach((part,i)=>select.add(new Option(part.name,i)));
   const image=element('canvas');image.id='row-preview';
   const buttons=element('div');buttons.className='row-buttons';
-  chart.append(select,image,buttons);
+  const written=element('div');written.className='written-chart';
+  chart.append(select,image,written,buttons);
   function showPart(){
     const part=parts[select.selectedIndex];buttons.replaceChildren();
-    statusLine.textContent=size+' · 원본에 그려진 무늬단';
+    image.hidden=!!part.rows;written.hidden=!part.rows;
+    statusLine.textContent=size+' · '+(part.rows?'서술 도식 · 뜨는 순서로 왼쪽부터 · │ 겉, ─ 안, [ ]↻ 반복':'원본에 그려진 무늬단');
     function highlight(n){
       for(const button of buttons.children)button.setAttribute('aria-pressed',String(Number(button.value)===n));
       image.dataset.ready='false';
+      if(part.rows){
+        written.replaceChildren(...writtenCells(part,n,edition).map(token=>element('span',token)));
+      }
       sourcePage(part.page);
-      document.dispatchEvent(new CustomEvent('chart-crop',{detail:{part,n,image}}));
+      if(!part.rows)document.dispatchEvent(new CustomEvent('chart-crop',{detail:{part,n,image}}));
     }
     for(let n=1;n<=part.count;n++){
-      const button=element('button',n+'단');button.className='row-link';button.value=n;
+      const steps=/준비와|코줍기|몸통 연결|시작과 앞목|38cm까지|마무리|단춧구멍/.test(part.name);
+      const button=element('button',steps && part.rows?'지시 '+n:n+'단');button.className='row-link';button.value=n;
       button.onclick=()=>highlight(n);buttons.append(button);
     }
     highlight(1);
