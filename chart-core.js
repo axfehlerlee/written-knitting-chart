@@ -5,7 +5,7 @@ const clean=s=>s.normalize('NFC').trim();
 function sizesIn(pages){
  const found=new Set();
  for(const text of pages)for(const line of text.split('\n')){
-  const m=clean(line).match(/^(?:sizes?|사이즈|치수)\s*[:：]\s*(.+)$/i);
+  const m=clean(line).match(/^(?:sizes?|사이즈|치수)(?:\s*[:：]\s*|\s+)(.+)$/i);
   if(!m)continue;
   const tokens=m[1].replace(/[(),/·]/g,' ').trim().split(/\s+/);
   if(tokens.every(v=>/^(?:\d+(?:XL|XS)?|[X]*[SML])$/i.test(v)))tokens.forEach(v=>found.add(v.toUpperCase()));
