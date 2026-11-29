@@ -61,7 +61,12 @@ function showJacketChart(edition,size){
   const image=element('canvas');image.id='row-preview';
   const buttons=element('div');buttons.className='row-buttons';
   const written=element('div');written.className='written-chart';
-  chart.append(select,image,written,buttons);
+  const key=element('details'),keyTitle=element('summary','원본 기호 범례');
+  key.append(keyTitle,...jacketLegend(edition).map(text=>element('p',text)));
+  for(const page of (edition==='bag'?[3,8,9]:[8])){
+    const link=element('button',page+'쪽 원문 보기');link.onclick=()=>sourcePage(page);key.append(link);
+  }
+  chart.append(select,image,written,buttons,key);
   function showPart(){
     const part=parts[select.selectedIndex];buttons.replaceChildren();
     image.hidden=!!part.rows;written.hidden=!part.rows;
@@ -69,8 +74,17 @@ function showJacketChart(edition,size){
     function highlight(n){
       for(const button of buttons.children)button.setAttribute('aria-pressed',String(Number(button.value)===n));
       image.dataset.ready='false';
+      const face=jacketFace(edition,part,n);
+      const direction=face==='안면'?'왼쪽 → 오른쪽':face?'오른쪽 ← 왼쪽':'';
+      statusLine.textContent=[size,face,direction,part.rows?'서술 도식 · │ 겉뜨기, ─ 안뜨기 (작업 기호)':'원본 차트'].filter(Boolean).join(' · ');
       if(part.rows){
-        written.replaceChildren(...writtenCells(part,n,edition).map(token=>element('span',token)));
+        const groups=shapedGroups(part,n,edition);
+        const cells=groups||writtenCells(part,n,edition);
+        const simple=!!groups||cells.every(cell=>/^(?:│|─|Sl1wy[bf]|YO|k2tog)$/.test(cell));
+        written.classList.toggle('from-right',simple && face!=='안면' && !!face);
+        if(edition==='esther' && part.name==='오른쪽 앞단' && n===3)statusLine.textContent+=' · 구멍 사이 코수 = (실제 주운 코수 − 12) ÷ 4 · 원문 6–7쪽';
+        if(!simple)statusLine.textContent+=' · 아래 지시는 뜨는 순서로 읽으세요';
+        written.replaceChildren(...(simple?cells:[part.rows[n-1]]).map(token=>element('span',token)));
       }
       sourcePage(part.page);
       if(!part.rows)document.dispatchEvent(new CustomEvent('chart-crop',{detail:{part,n,image}}));
