@@ -1,0 +1,6 @@
+Sizes: S (L)
+Back
+Row 1 (RS): K2 (4), P2
+Row 2 (WS): K2, P2 (4)
+Row 3 (RS): K1, M1L, K1 (3), P2
+Row 4 (WS): K2, P3 (5)
