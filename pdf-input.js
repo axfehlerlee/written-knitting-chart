@@ -30,6 +30,7 @@ async function show(number){
   label.textContent=number+' / '+doc.numPages+'쪽';prev.disabled=number===1;next.disabled=number===doc.numPages;
   rendering?.cancel();
   const old=document.querySelector('#page-image');if(old.dataset.page===String(number) && old.dataset.revision===String(revision)){
+    old.hidden=false;
     queueMicrotask(()=>{if(stamp===paint)document.dispatchEvent(new CustomEvent('page-painted',{detail:{number,canvas:old}}));});return;
   }
   old.hidden=true;
