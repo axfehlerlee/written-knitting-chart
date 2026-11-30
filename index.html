@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; font-src 'self' blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'"><title>뜨개 도식차트 생성기</title><script src="theme.js"></script><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="symbol-library.css"><link rel="stylesheet" href="written-document-ui.css"><script defer src="written-repeat.js"></script><script defer src="short-row.js"></script><script defer src="written-cable.js"></script><script defer src="chart-core.js"></script><script defer src="symbols.js"></script><script defer src="reference-glyphs.js"></script><script defer src="jacket-written.js"></script><script defer src="jacket-charts.js"></script><script defer src="written-document.js"></script><script defer src="written-fit.js"></script><script defer src="written-stripes.js"></script><script defer src="written-special.js"></script><script defer src="written-whole.js"></script><script defer src="written-document-ui.js"></script><script defer src="site.js"></script><script defer src="asset-layout.js"></script><script defer src="local-symbol-assets.js"></script><script type="module" src="pdf-input.js"></script><script type="module" src="pdf-ocr.js"></script></head>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; form-action 'none'; base-uri 'none'"><title>뜨개 도식차트 생성기</title><script src="theme.js"></script><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="symbol-library.css"><link rel="stylesheet" href="written-document-ui.css"><script defer src="written-repeat.js"></script><script defer src="short-row.js"></script><script defer src="written-cable.js"></script><script defer src="chart-core.js"></script><script defer src="symbols.js"></script><script defer src="reference-glyphs.js"></script><script defer src="jacket-written.js"></script><script defer src="jacket-charts.js"></script><script defer src="written-document.js"></script><script defer src="written-fit.js"></script><script defer src="written-stripes.js"></script><script defer src="written-special.js"></script><script defer src="written-whole.js"></script><script defer src="written-document-ui.js"></script><script defer src="site.js"></script><script defer src="asset-layout.js"></script><script defer src="local-symbol-assets.js"></script><script defer src="model-api.js"></script><script defer src="model-ui.js"></script><script type="module" src="pdf-input.js"></script><script type="module" src="pdf-ocr.js"></script></head>
 <body><header><span class="mark" aria-hidden="true">│─│</span><strong>뜨개 도식차트 생성기</strong><button id="theme-toggle" type="button" aria-pressed="false">다크 모드</button><a href="https://github.com/axfehlerlee/written-knitting-chart">GitHub ↗</a></header>
 <main><h1>서술형 도안을 도식으로</h1><p class="intro">PDF를 열면 작업 구간별 차트를 원문과 나란히 볼 수 있어요. 단별 지시를 붙여넣어 그릴 수도 있습니다.</p>
 <div class="workspace"><section><div class="bar"><h2><label for="source">도안 원문</label></h2><label class="file-button">PDF 열기<input id="pdf-file" type="file" accept=".pdf,application/pdf"></label><button id="sample">예제 불러오기</button></div><p id="pdf-status" role="status"></p><section id="viewer" hidden><nav aria-label="원문 페이지"><button id="prev">이전</button><span id="page-label"></span><button id="next">다음</button><button id="close-pdf">PDF 닫기</button></nav><canvas id="page-image" aria-label="원문 페이지"></canvas><div class="ocr-tools">
@@ -21,7 +21,7 @@ Row 3 (RS): K1, M1L, K1 (3), P2
 Row 4 (WS): K2, P3 (5)</textarea><p id="hint">단 번호와 겉면·안면을 적으면 차트가 나타납니다. 도안은 이 브라우저에서 처리됩니다.</p>
 <div id="scope-controls" hidden><button id="use-selection" type="button" disabled>선택한 단 그리기</button><button id="use-all" type="button" hidden>전체 도안 보기</button></div>
 <div id="scope-context" hidden><label>시작 코수 <input id="start-stitches" type="number" min="1" max="500" inputmode="numeric"></label><label>마커 위치 <input id="start-markers" type="text" placeholder="예: 3, 7" aria-describedby="marker-hint"></label><label>되돌림 방식 <select id="short-row-method"><option value="plain">일반</option><option value="german">독일식 더블 스티치</option></select></label><small id="marker-hint">겉면에서 왼쪽부터 마커 앞까지의 코수를 쉼표로 구분해 입력하세요.</small></div></section>
-<section><div class="bar"><h2>도식차트</h2><label>사이즈 <select id="size"></select></label></div><div id="status" role="status" tabindex="-1"></div><div id="chart-review" hidden><button id="review-preview" type="button" hidden></button><button id="review-reset" type="button" hidden>원문대로 다시 검사</button><ul id="review-notes" hidden></ul></div><div id="chart"></div>
+<section><div class="bar"><h2>도식차트</h2><label>사이즈 <select id="size"></select></label></div><div id="status" role="status" tabindex="-1"></div><button id="model-return" type="button" hidden>원래 차트로 돌아가기</button><div id="chart-review" hidden><button id="review-preview" type="button" hidden></button><button id="review-reset" type="button" hidden>원문대로 다시 검사</button><ul id="review-notes" hidden></ul></div><div id="chart"></div>
 <section id="asset-layout" class="asset-layout" aria-labelledby="asset-layout-title" hidden>
 <h3 id="asset-layout-title">직접 배치한 기호 차트</h3>
 <div class="asset-layout-actions">
@@ -47,4 +47,32 @@ Row 4 (WS): K2, P3 (5)</textarea><p id="hint">단 번호와 겉면·안면을 �
 <p>대바늘은 개인 Symbols 폴더의 기호를 바탕으로 다듬었습니다. 코바늘 axfehlerlee knit 모음의 기호 원본은 무니니트의 <cite>코바늘 기호도안 만들기 POWER POINT 파일 ver 1.3</cite>입니다.</p>
 <p>기존 코바늘 기호 6개는 <cite>150 Favorite Crochet Motifs from Tokyo’s Kazekobo Studio</cite>의 개인 보관본에서 왔습니다. 표준 코바늘 기호는 <a href="https://craftyarncouncil.com/standards/crochet-chart-symbols">Craft Yarn Council 기호표</a>를 대조해 그렸습니다.</p>
 </details></details>
+<details class="model-panel">
+<summary>API로 모델 연결</summary>
+<div class="model-fields">
+  <label>연결 방식 <select id="model-provider"></select></label>
+  <label>API 주소 <input id="model-endpoint" type="text" inputmode="url" spellcheck="false" autocomplete="off"></label>
+  <label>API 키 <input id="model-key" type="password" autocomplete="off" spellcheck="false"></label>
+  <label>모델 <input id="model-id" type="text" list="model-list" placeholder="모델 목록에서 고르거나 모델 ID 입력" spellcheck="false" autocomplete="off"><datalist id="model-list"></datalist></label>
+</div>
+<p id="model-key-note" class="model-hint">키는 선택한 API 연결에만 쓰입니다. 주소를 바꾸거나 새로고침하면 다시 입력해야 합니다.</p>
+<div class="model-actions">
+  <button id="model-load" type="button">모델 목록 가져오기</button>
+  <button id="model-test" type="button">연결 테스트</button>
+  <button id="model-cancel" type="button" hidden>요청 취소</button>
+</div>
+<div id="model-status" role="status"></div>
+<label for="model-input">모델에 보낼 텍스트</label>
+<p id="model-input-hint" class="model-hint">이 칸에 넣은 글만 선택한 서비스에 전송됩니다. PDF와 도안 원문은 브라우저 안에 있습니다.</p>
+<textarea id="model-input" rows="4" spellcheck="false" aria-describedby="model-input-hint"></textarea>
+<div class="model-actions">
+  <button id="model-send" type="button">단별 지시 정리 요청</button>
+</div>
+<div id="model-result-panel" hidden>
+  <label for="model-result">모델 답변</label><p id="model-response-origin" class="model-hint"></p>
+  <p class="model-hint">원문과 비교하고 필요한 부분을 수정한 뒤 미리보기를 여세요.</p>
+  <textarea id="model-result" rows="5" spellcheck="false"></textarea>
+  <button id="model-preview" type="button">차트 미리보기</button>
+</div>
+</details>
 <details><summary>입력 형식과 읽는 방향</summary><p><code>Sizes: S (L)</code> 아래에 <code>1단 (겉면): 겉2 (4), 안2</code>처럼 적으세요. 반복을 읽을 수 없으면 원문에 맞춰 코 순서를 풀어 적으세요. 겉면(RS)과 원형은 오른쪽에서 왼쪽으로, 안면(WS)은 왼쪽에서 오른쪽으로 읽습니다.</p></details></main><footer class="site-footer">© axfehlerlee</footer></body></html>
