@@ -41,7 +41,7 @@ function drawGlyph(container, symbol, entry) {
   container.replaceChildren(fallback,image);
   image.src=entry.path;
 }
-let pdfPages=null, edition=null, documentTitle='';
+let pdfPages=null, edition=null, documentTitle='', sourceKey=null;
 let pageNumber=1;
 let selection=null;
 const reviews = new Set();
@@ -68,7 +68,7 @@ function render(follow=false) {
   const reviewIsActive=Boolean(currentSelection&&reviews.size);
   const pages=previewing?modelText.split('\f'):pdfPages||source.value.split('\f');
   const wholeDocument=!previewing&&!sourceEdition&&wholeDocumentView&&(pdfPages||window.WrittenWhole?.supportsPaste(pages))
-    ?window.WrittenWhole?.identify(pages,{title:documentTitle}):null;
+    ?window.WrittenWhole?.identify(pages,{title:documentTitle,sourceKey}):null;
   if(!previewing)sourceDocument=wholeDocument;
   chartReview.hidden=!reviewIsActive;
   reviewPreview.hidden=true;
@@ -97,7 +97,7 @@ function render(follow=false) {
   const scope=previewing?'모델 결과 미리보기 · ':currentSelection?currentSelection.page+'쪽 선택 구간 · ':'';
   try {
     if(documentScope){
-      wholeDocumentView.render(window.WrittenWhole.build(pages,size.value,{title:documentTitle}),{linkSource:Boolean(pdfPages),follow});
+      wholeDocumentView.render(window.WrittenWhole.build(pages,size.value,{title:documentTitle,sourceKey}),{linkSource:Boolean(pdfPages),follow});
       return;
     }
     if (!pages.some(page=>page.trim())) { statusLine.textContent = pdfPages?'추출할 텍스트가 없어요. 원문을 보며 현재 페이지에 단별 지시를 입력하세요.':'왼쪽에 도안을 입력하세요.'; return; }
@@ -295,9 +295,10 @@ document.addEventListener('reference-assets-ready',()=>render());
 document.addEventListener('pdf-ready',event=>{
   pdfPages=event.detail.pages;
   edition=event.detail.edition;
+  sourceKey=event.detail.sourceKey;
   documentTitle=(event.detail.fileName||'').replace(/\.pdf$/i,'').replace(/^purlsoho\.com-/i,'').replace(/_/g,' ').trim();
   sourcePage(1);
   render(true);
 });
 document.addEventListener('pdf-go',event=>sourcePage(event.detail));
-document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;documentTitle='';pageNumber=1;selection=null;reviews.clear();modelText=null;wholeDocumentView?.reset();source.value='';render();});
+document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;documentTitle='';sourceKey=null;pageNumber=1;selection=null;reviews.clear();modelText=null;wholeDocumentView?.reset();source.value='';render();});
