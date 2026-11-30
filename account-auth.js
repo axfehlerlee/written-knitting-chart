@@ -53,6 +53,7 @@
   const configured = Boolean(providerUrl && /^sb_publishable_[a-zA-Z0-9_-]+$/.test(configuration?.publishableKey ?? ''));
   const emailDeliveryEnabled = configuration?.emailDeliveryEnabled !== false;
   const providers = {google:configured && configuration.googleEnabled === true, apple:configured && configuration.appleEnabled === true};
+  if (configuration?.googleTestAudience) google.textContent = 'Google로 로그인 (테스트)';
   const callbackUrl = new URL(location.href);
   const callbackHash = new URLSearchParams(callbackUrl.hash.slice(1));
   const callbackCode = callbackUrl.searchParams.has('code');
