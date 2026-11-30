@@ -92,9 +92,15 @@ async function readPage() {
       user_defined_dpi: '300',
     }), interrupted]);
 
-    const {data} = await Promise.race([worker.recognize(page.canvas), interrupted]);
+    const reading = async () => {
+      const columns = await window.WrittenVintage?.readScan?.(worker,page.canvas).catch(() => null);
+      if (columns || activeJob !== job || !isCurrent(page)) return columns ?? '';
+      const {data} = await worker.recognize(page.canvas);
+      return data.text ?? '';
+    };
+    const recognized = await Promise.race([reading(), interrupted]);
     if (activeJob !== job || !isCurrent(page)) return;
-    const text = data.text?.trim() ?? '';
+    const text = recognized.trim();
     if (!text) {
       status.textContent = '이 쪽에서 읽을 수 있는 영어 글자를 찾지 못했어요.';
       return;

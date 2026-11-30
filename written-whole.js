@@ -376,28 +376,28 @@ function compileSection(block, pageCount, sizes, size, shortRowMethod) {
   return parts;
 }
 
-function profile(pages, title) {
+function profile(pages, title, sourceKey) {
   const adapters = browser
-    ? [window.WrittenDocument,window.WrittenFit,window.WrittenStripes,window.WrittenSpecial]
-    : [require('./written-document.js'), require('./written-fit.js'), require('./written-stripes.js'), require('./written-special.js')];
+    ? [window.WrittenDocument,window.WrittenFit,window.WrittenStripes,window.WrittenSpecial,window.WrittenVintage]
+    : [require('./written-document.js'), require('./written-fit.js'), require('./written-stripes.js'), require('./written-special.js'), require('./written-vintage.js')];
   for (const adapter of adapters) {
-    const identity = adapter?.identify(pages,{title});
+    const identity = adapter?.identify(pages,{title,sourceKey});
     if (identity) return {adapter,identity};
   }
   return null;
 }
 
-function identify(pages,{title = '서술형 도안'} = {}) {
-  const adapted = profile(pages,title);
+function identify(pages,{title = '서술형 도안',sourceKey} = {}) {
+  const adapted = profile(pages,title,sourceKey);
   return {title, sizes: adapted?.identity.sizes?.length ? adapted.identity.sizes : availableSizes(pages,recordsIn(pages))};
 }
 
-function build(pages,size,{title = '서술형 도안'} = {}) {
+function build(pages,size,{title = '서술형 도안',sourceKey} = {}) {
   title ||= '서술형 도안';
-  const adapted = profile(pages,title);
+  const adapted = profile(pages,title,sourceKey);
   if (adapted) {
     try {
-      const result = adapted.adapter.build(pages,size,{title,core,buildGeneric});
+      const result = adapted.adapter.build(pages,size,{title,sourceKey,core,buildGeneric});
       if (result) return {title: adapted.identity.title || title, size, complete: true, ...result};
     } catch (error) {
       const fallback = buildGeneric(pages,size,title);
