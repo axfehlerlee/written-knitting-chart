@@ -1,12 +1,35 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { lookup, recommended, validAssetPath } = require('./reference-glyphs.js');
+const catalog = require('./symbol-assets/catalog.js');
 const symbols = require('./symbols.js');
 const cable = require('./written-cable.js');
 
 function entry(id) {
   return { id, path: './symbol-assets/knit/' + id.split('/')[1] + '.svg', name: id.split('/')[1], craft: 'knit', group: '' };
 }
+
+test('기본 기호 목록의 SVG 파일과 제작자 표기', () => {
+  assert.deepEqual(new Set(catalog.map(glyph => glyph.craft)), new Set(['knit', 'crochet']));
+  assert.equal(new Set(catalog.map(glyph => glyph.id)).size, catalog.length);
+  assert.equal(new Set(catalog.map(glyph => glyph.path)).size, catalog.length);
+
+  for (const glyph of catalog) {
+    assert.ok(validAssetPath(glyph.path, glyph.craft), glyph.id);
+    const file = decodeURIComponent(glyph.path);
+    assert.equal(file, file.normalize('NFC'));
+    const svg = fs.readFileSync(path.resolve(__dirname, file), 'utf8');
+    const title = glyph.name.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    assert.ok(svg.includes('<title id="symbol-title">' + title + '</title>'), glyph.id);
+    assert.ok(svg.includes('<dc:creator>axfehlerlee</dc:creator>'), glyph.id);
+  }
+
+  for (const code of Object.keys(recommended)) {
+    assert.ok(lookup(code, catalog), code);
+  }
+});
 
 test('대응이 명확한 차트 기호와 방향별 SVG 기호 ID', () => {
   for (const [code, id] of Object.entries(recommended)) {
