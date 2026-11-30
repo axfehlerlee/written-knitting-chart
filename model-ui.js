@@ -8,7 +8,6 @@
   const format = document.querySelector('#model-format');
   const endpoint = document.querySelector('#model-endpoint');
   const key = document.querySelector('#model-key');
-  const keyHelp = document.querySelector('#model-key-help');
   const selection = document.querySelector('#model-selection');
   const search = document.querySelector('#model-search');
   const choice = document.querySelector('#model-choice');
@@ -26,9 +25,9 @@
   const preview = document.querySelector('#model-preview');
   const chartStatus = document.querySelector('#status');
   const presets = {
-    openai: {format:'chat', keyUrl:'https://platform.openai.com/api-keys'},
-    anthropic: {format:'anthropic', keyUrl:'https://platform.claude.com/settings/keys'},
-    gemini: {format:'gemini', keyUrl:'https://aistudio.google.com/api-keys'},
+    openai: 'chat',
+    anthropic: 'anthropic',
+    gemini: 'gemini',
   };
   const system = [
     '서술형 대바늘 도안의 단별 지시 정리.',
@@ -84,12 +83,8 @@
   }
 
   function configureProvider() {
-    const preset = presets[provider.value];
-    custom.hidden = Boolean(preset);
+    custom.hidden = Boolean(presets[provider.value]);
     endpoint.value = '';
-    keyHelp.hidden = !preset;
-    if (preset) keyHelp.href = preset.keyUrl;
-    else keyHelp.removeAttribute('href');
     clearConnection();
   }
 
@@ -123,8 +118,8 @@
         throw Error('선택한 서비스의 API 키를 입력해 주세요.');
       }
       const connection = api.connection({
-        provider: preset?.format || format.value,
-        baseURL: preset ? api.providers[preset.format].baseURL : endpoint.value,
+        provider: preset || format.value,
+        baseURL: preset ? api.providers[preset].baseURL : endpoint.value,
         apiKey: key.value,
       });
       const display = await operation(connection, abort.signal);
