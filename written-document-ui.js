@@ -239,7 +239,7 @@
     const form = node('form', '', 'document-measured');
     form.noValidate = true;
     const caption = node('p', repeat.lengthLabel + '까지 뜨는 구간');
-    const label = node('label', '실제로 뜬 ' + unit + ' 수' + (repeat.prefixRows ? ' (준비 단 포함)' : ''));
+    const label = node('label', repeat.countLabel ?? ('실제로 뜬 ' + unit + ' 수' + (repeat.prefixRows ? ' (준비 단 포함)' : '')));
     label.htmlFor = 'document-measured-count';
     const field = node('input');
     field.id = 'document-measured-count';
@@ -307,13 +307,70 @@
       .map((yarn,index) => [yarn,'yarn-'+index%8]));
   }
 
+  function validLinkedValue(setting, value) {
+    return Number.isSafeInteger(value) && value >= setting.min && value <= setting.max &&
+      (value - setting.min) % setting.step === 0;
+  }
+
+  function linkedMeasurementControl(setting, value, update, goToPage) {
+    const form = node('form', '', 'document-measured');
+    form.noValidate = true;
+    const controls = node('div', '', 'document-measured-input');
+    const label = node('label', setting.label);
+    label.htmlFor = 'document-linked-measurement';
+    const field = node('input');
+    field.id = label.htmlFor;
+    field.type = 'number';
+    field.inputMode = 'numeric';
+    field.min = setting.min;
+    field.max = setting.max;
+    field.step = setting.step;
+    field.value = value ?? '';
+    field.setAttribute('aria-describedby','document-linked-hint document-linked-status');
+    const submit = node('button','연결된 차트에 적용');
+    submit.type = 'submit';
+    controls.append(label,field,submit);
+    if (goToPage && setting.page) controls.append(button('원문 '+setting.page+'쪽',()=>goToPage(setting.page)));
+    const hint = node('p',setting.hint);
+    hint.id = 'document-linked-hint';
+    const range = '입력할 수 있는 단은 '+setting.min+'–'+setting.max+'단이에요.';
+    const status = node('p',value === undefined ? range : value+'단을 적용했어요. 입력을 지우고 적용하면 위치 확인 상태로 돌아가요.');
+    status.id = 'document-linked-status';
+    status.setAttribute('role','status');
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      const next = field.value === '' && !field.validity.badInput ? undefined : field.valueAsNumber;
+      if (next !== undefined && !validLinkedValue(setting,next)) {
+        field.setAttribute('aria-invalid','true');
+        status.classList.add('document-error');
+        status.textContent = range+(setting.step > 1 ? ' '+setting.min+'부터 '+setting.step+'단 간격이에요.' : '');
+        return;
+      }
+      update(next);
+    });
+    form.append(hint,controls,status);
+    return form;
+  }
+
   function create({ chart, statusLine, sourcePage }) {
     const counts = new Map();
+    const measurements = new Map();
     let activeKey = '';
 
-    function render(data, { linkSource, follow }) {
+    function render(initial, { linkSource, follow }, focusMeasurement = false) {
+      const setting = initial.linkedMeasurement;
+      const settingKey = setting && initial.title+'\n'+initial.size+'\n'+setting.key;
+      const selected = measurements.get(settingKey);
+      const actual = setting && validLinkedValue(setting,selected) ? selected : undefined;
+      const data = actual === undefined ? initial : {...initial,...setting.apply(actual)};
       const palette = yarnPalette(data.sections);
       const view = node('div', '', 'document-view');
+      const measurementForm = setting && linkedMeasurementControl(setting,actual,value=>{
+        if (value === undefined) measurements.delete(settingKey);
+        else measurements.set(settingKey,value);
+        chart.replaceChildren();
+        render(initial,{linkSource,follow:false},true);
+      },linkSource ? sourcePage : null);
       const navigation = node('div', '', 'document-navigation');
       const sectionName = node('label', '작업 구간');
       sectionName.htmlFor = 'document-section';
@@ -332,6 +389,7 @@
       navigation.append(sectionName, select, previous, next);
       const panel = node('section', '', 'document-section-panel');
       panel.setAttribute('aria-labelledby', 'document-section-title');
+      if (measurementForm) view.append(measurementForm);
       view.append(navigation, panel);
       chart.append(view);
       const reviewCount = data.sections.filter(section => section.issues?.length).length;
@@ -383,23 +441,26 @@
             renderTable(diagram, section, count, linkSource ? sourcePage : null, palette);
           }
         };
+        let initialCount = section.repeat?.previewOnly ? undefined : counts.get(countKey);
         if (section.repeat) {
-          panel.append(measuredControl(section.repeat, counts.get(countKey), count => {
+          if (initialCount < minimumRepeat(section.repeat)) initialCount = undefined;
+          panel.append(measuredControl(section.repeat, initialCount, count => {
             if (count === undefined) counts.delete(countKey);
             else counts.set(countKey, count);
             draw(count);
           }));
         }
         panel.append(diagram);
-        draw(counts.get(countKey));
+        draw(initialCount);
         const firstPage = section.rows[0]?.pages?.[0] ?? section.repeat?.page ?? section.pages[0];
         if (moveToSource && firstPage) sourcePage(firstPage);
       }
 
       showSection(linkSource && follow === true);
+      if (focusMeasurement) measurementForm?.querySelector('input')?.focus();
     }
 
-    return { render, reset: () => { counts.clear(); activeKey = ''; } };
+    return { render, reset: () => { counts.clear(); measurements.clear(); activeKey = ''; } };
   }
 
   window.WrittenDocumentUI = { create };
