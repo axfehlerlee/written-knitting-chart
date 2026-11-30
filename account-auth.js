@@ -18,7 +18,6 @@
   const submit = find('submit');
   const social = find('social');
   const google = find('google');
-  const apple = find('apple');
   const sessionPanel = find('session');
   const identity = find('identity');
   const logout = find('logout');
@@ -52,7 +51,7 @@
   } catch {}
   const configured = Boolean(providerUrl && /^sb_publishable_[a-zA-Z0-9_-]+$/.test(configuration?.publishableKey ?? ''));
   const emailDeliveryEnabled = configuration?.emailDeliveryEnabled !== false;
-  const providers = {google:configured && configuration.googleEnabled === true, apple:configured && configuration.appleEnabled === true};
+  const googleEnabled = configured && configuration.googleEnabled === true;
   const callbackUrl = new URL(location.href);
   const callbackHash = new URLSearchParams(callbackUrl.hash.slice(1));
   const callbackCode = callbackUrl.searchParams.has('code');
@@ -98,11 +97,8 @@
       button.hidden = selected;
       button.disabled = busy;
     }
-    social.hidden = !fieldsVisible || mode !== 'login' || !(providers.google || providers.apple);
-    google.hidden = !providers.google;
+    social.hidden = !fieldsVisible || mode !== 'login' || !googleEnabled;
     google.disabled = busy || !auth;
-    apple.hidden = !providers.apple;
-    apple.disabled = busy || !auth;
     sessionPanel.hidden = !signedIn;
     identity.textContent = signedIn ? user.email || '로그인한 계정' : '';
     logout.disabled = busy || !auth;
@@ -254,21 +250,20 @@
     });
   });
 
-  function signInWith(provider) {
-    if (!providers[provider] || busy || !auth) return;
+  function signInWithGoogle() {
+    if (!googleEnabled || busy || !auth) return;
     const source = document.querySelector('#source');
     const hasPdf = document.querySelector('#viewer')?.hidden === false;
     const hasEditedSource = source?.value.trim() && source.value !== source.defaultValue;
     if ((hasPdf || hasEditedSource)
         && !window.confirm('로그인 화면으로 이동하면 열어 둔 PDF와 입력한 원문이 닫혀요. 계속할까요?')) return;
     run('로그인 화면으로 이동하는 중…', '로그인 화면을 열지 못했어요. 다시 시도해 주세요.', async () => {
-      const {error} = await auth.signInWithOAuth({provider, options:{redirectTo:scriptBase.href}});
+      const {error} = await auth.signInWithOAuth({provider:'google', options:{redirectTo:scriptBase.href}});
       if (error) throw error;
     });
   }
 
-  google.addEventListener('click', () => signInWith('google'));
-  apple.addEventListener('click', () => signInWith('apple'));
+  google.addEventListener('click', signInWithGoogle);
   logout.addEventListener('click', () => {
     run('로그아웃하는 중…', '로그아웃하지 못했어요. 다시 시도해 주세요.', async () => {
       const {error} = await auth.signOut({scope:'local'});

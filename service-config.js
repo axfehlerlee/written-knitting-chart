@@ -4,7 +4,6 @@ window.ChartServices ??= Object.freeze({
     publishableKey: "sb_publishable_2UREaEcpRY0RsZY7iUji1w_w9zG30Zg",
     emailDeliveryEnabled: false,
     googleEnabled: true,
-    appleEnabled: false,
   }),
   drive: Object.freeze({
     clientId: "102892685217-ts7vgpn57bjobv6nub5f0cei5f47c332.apps.googleusercontent.com",

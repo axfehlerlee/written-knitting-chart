@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://apis.google.com https://docs.google.com https://drive.google.com; worker-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; object-src 'none'; form-action 'none'; base-uri 'none'"><title>뜨개 도식차트 생성기</title><script src="theme.js"></script><link rel="stylesheet" href="site.css"><link rel="stylesheet" href="symbol-library.css"><link rel="stylesheet" href="written-document-ui.css"><script defer src="written-repeat.js"></script><script defer src="short-row.js"></script><script defer src="written-cable.js"></script><script defer src="chart-core.js"></script><script defer src="symbols.js"></script><script defer src="reference-glyphs.js"></script><script defer src="jacket-written.js"></script><script defer src="jacket-charts.js"></script><script defer src="written-document.js"></script><script defer src="written-fit.js"></script><script defer src="written-stripes.js"></script><script defer src="written-special.js"></script><script defer src="written-vintage.js"></script><script defer src="written-whole.js"></script><script defer src="written-document-ui.js"></script><script defer src="site.js"></script><script defer src="asset-layout.js"></script><script defer src="local-symbol-assets.js"></script><script defer src="model-api.js"></script><script defer src="model-ui.js"></script><script type="module" src="pdf-input.js"></script><script defer src="service-config.js"></script><script defer src="account-auth.js"></script><script type="module" src="pdf-ocr.js"></script><script type="module" src="drive-input.js"></script></head>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client https://apis.google.com; frame-src https://accounts.google.com/gsi/ https://apis.google.com https://docs.google.com https://drive.google.com; worker-src 'self' blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self' blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; object-src 'none'; form-action 'none'; base-uri 'none'"><title>뜨개 도식차트 생성기</title><script src="theme.js"></script><link rel="stylesheet" href="site.css?v=2"><link rel="stylesheet" href="symbol-library.css"><link rel="stylesheet" href="written-document-ui.css"><script defer src="written-repeat.js"></script><script defer src="short-row.js"></script><script defer src="written-cable.js"></script><script defer src="chart-core.js"></script><script defer src="symbols.js"></script><script defer src="reference-glyphs.js"></script><script defer src="jacket-written.js"></script><script defer src="jacket-charts.js"></script><script defer src="written-document.js"></script><script defer src="written-fit.js"></script><script defer src="written-stripes.js"></script><script defer src="written-special.js"></script><script defer src="written-vintage.js"></script><script defer src="written-whole.js"></script><script defer src="written-document-ui.js"></script><script defer src="site.js"></script><script defer src="asset-layout.js"></script><script defer src="local-symbol-assets.js"></script><script defer src="model-api.js"></script><script defer src="model-ui.js?v=2"></script><script type="module" src="pdf-input.js"></script><script defer src="service-config.js"></script><script defer src="account-auth.js?v=2"></script><script type="module" src="pdf-ocr.js"></script><script type="module" src="drive-input.js"></script></head>
 <body><header><span class="mark" aria-hidden="true">│─│</span><strong>뜨개 도식차트 생성기</strong><div class="header-actions">
   <button id="theme-toggle" type="button" aria-pressed="false">다크 모드</button>
   <button id="account-open" type="button" aria-haspopup="dialog">로그인</button>
@@ -27,7 +27,6 @@
   </div>
   <div id="account-social" class="account-social" aria-label="다른 계정으로 로그인">
     <button id="account-google" type="button">Google로 로그인</button>
-    <button id="account-apple" type="button">Apple로 로그인</button>
   </div>
   <div id="account-session" class="account-session" hidden>
     <p id="account-identity"></p>
@@ -87,20 +86,51 @@ Row 4 (WS): K2, P3 (5)</textarea><p id="hint">단 번호와 겉면·안면을 �
 <p>기존 코바늘 기호 6개는 <cite>150 Favorite Crochet Motifs from Tokyo’s Kazekobo Studio</cite>의 개인 보관본에서 왔습니다. 표준 코바늘 기호는 <a href="https://craftyarncouncil.com/standards/crochet-chart-symbols">Craft Yarn Council 기호표</a>를 대조해 그렸습니다.</p>
 </details></details>
 <details class="model-panel">
-<summary>API로 모델 연결</summary>
-<div class="model-fields">
-  <label>연결 방식 <select id="model-provider"></select></label>
-  <label>API 주소 <input id="model-endpoint" type="text" inputmode="url" spellcheck="false" autocomplete="off"></label>
-  <label>API 키 <input id="model-key" type="password" autocomplete="off" spellcheck="false"></label>
-  <label>모델 <input id="model-id" type="text" list="model-list" placeholder="모델 목록에서 고르거나 모델 ID 입력" spellcheck="false" autocomplete="off"><datalist id="model-list"></datalist></label>
-</div>
-<p id="model-key-note" class="model-hint">키는 선택한 API 연결에만 쓰입니다. 주소를 바꾸거나 새로고침하면 다시 입력해야 합니다.</p>
-<div class="model-actions">
-  <button id="model-load" type="button">모델 목록 가져오기</button>
-  <button id="model-test" type="button">연결 테스트</button>
-  <button id="model-cancel" type="button" hidden>요청 취소</button>
-</div>
+<summary>모델 연결</summary>
+<form id="model-connect">
+  <div class="model-fields">
+    <label>제공자
+      <select id="model-provider">
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic (Claude)</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="custom">직접 연결</option>
+      </select>
+    </label>
+    <div class="model-key-field">
+      <label>API 키
+        <input id="model-key" type="password" autocomplete="off" spellcheck="false" aria-describedby="model-key-note">
+      </label>
+      <a id="model-key-help" class="model-hint" target="_blank" rel="noopener noreferrer" hidden>API 키 발급</a>
+    </div>
+  </div>
+  <div id="model-custom" class="model-fields" hidden>
+    <label>API 형식 <select id="model-format"></select></label>
+    <label>API 주소
+      <input id="model-endpoint" type="text" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://api.example.com/v1">
+    </label>
+  </div>
+  <p id="model-key-note" class="model-hint">API 키는 선택한 연결에만 사용하며 저장하지 않습니다.</p>
+  <div class="model-actions">
+    <button id="model-load" type="submit">모델 목록 불러오기</button>
+    <button id="model-cancel" type="button" hidden>요청 취소</button>
+  </div>
+</form>
 <div id="model-status" role="status"></div>
+<div id="model-selection" class="model-fields" hidden>
+  <label>모델 검색 <input id="model-search" type="search" autocomplete="off" spellcheck="false"></label>
+  <label>모델 선택 <select id="model-choice"><option value="">모델을 선택하세요</option></select></label>
+</div>
+<details id="model-manual">
+  <summary>모델 ID 직접 입력</summary>
+  <div class="model-fields">
+    <label>모델 ID <input id="model-id" type="text" spellcheck="false" autocomplete="off"></label>
+  </div>
+  <div class="model-actions">
+    <button id="model-test" type="button" aria-describedby="model-test-note">연결 테스트</button>
+  </div>
+  <p id="model-test-note" class="model-hint">연결 테스트는 모델에 짧은 요청을 보내며 사용량에 포함될 수 있어요.</p>
+</details>
 <label for="model-input">모델에 보낼 텍스트</label>
 <p id="model-input-hint" class="model-hint">이 칸에 넣은 글만 선택한 서비스에 전송됩니다. PDF와 도안 원문은 브라우저 안에 있습니다.</p>
 <textarea id="model-input" rows="4" spellcheck="false" aria-describedby="model-input-hint"></textarea>
