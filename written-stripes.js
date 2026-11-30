@@ -297,6 +297,161 @@ function buildMotif(motif) {
   };
 }
 
+const motifSymbols = {
+  'document-increase-one':['＋','한 코 늘림 · 방식은 원문에서 지정하지 않음'],
+  'document-decrease-one':['−','한 코 줄임 · 방식은 원문에서 지정하지 않음'],
+};
+
+function dotRuns(text, operation) {
+  const runs = [...text.matchAll(/\b(MC|CC)\s*,?\s*([KP])\s*(\d{1,3})\b/gi)];
+  const stitchCounts = [...text.matchAll(/\b[KP]\.?\s*[0-9IlOo][0-9IlOo]*\b/gi)];
+  if (!runs.length || stitchCounts.length !== runs.length || runs.some(run => run[2].toUpperCase() !== operation)) return null;
+  return runs.map(([,yarn,,size]) => [yarn.toUpperCase(),Number(size)]);
+}
+
+function staggeredDots(pages) {
+  for (const [index, source] of pages.entries()) {
+    const text = source.normalize('NFKC').replace(/\s+/g,' ')
+      .replace(/([a-z]{2,})- ([a-z]{2,})/gi,'$1$2');
+    const pattern = text.search(/\bPATTERN\s*:\s*Stockinette\b/i);
+    const body = text.search(/\bBACK\s*:\s*(?:With\s+MC,?\s*)?cast\s+on\b/i);
+    if (pattern < 0 || body <= pattern) continue;
+    const motifText = text.slice(pattern,body);
+    const labels = [...motifText.matchAll(/\bRow\s+(\d+)\s*:/gi)];
+    const ending = /\brepeat (?:these )?(\d+) rows\b/i.exec(motifText);
+    if (labels.length !== 4 || !ending) continue;
+    const cycle = Number(ending[1]);
+    const [first, returnFirst, second, returnSecond] = labels.map(label => Number(label[1]));
+    if (cycle !== returnSecond || first < 3 || second <= first+1 || first%2 !== 1 || second%2 !== 1
+      || returnFirst !== first+1 || returnSecond !== second+1) continue;
+    const [rsA, wsA, rsB, wsB] = labels.map((label,i) => dotRuns(
+      motifText.slice(label.index+label[0].length,labels[i+1]?.index ?? ending.index),i%2 ? 'P' : 'K',
+    ));
+    if (!rsA || !wsA || !rsB || !wsB || JSON.stringify(rsA) !== JSON.stringify(wsA)
+      || JSON.stringify(rsB) !== JSON.stringify(wsB)) continue;
+    if (rsA.map(run => run[0]).join(',') !== 'MC,CC,MC'
+      || rsB.map(run => run[0]).join(',') !== 'MC,CC,MC,CC,MC') continue;
+    const [edgeA,, gap] = rsA.map(run => run[1]);
+    const [edgeB,dots, gapB,lastDots,lastEdge] = rsB.map(run => run[1]);
+    if (edgeA !== gap || gapB !== gap || rsA[1][1] !== dots || lastDots !== dots || lastEdge !== edgeB) continue;
+    return {page:index+1, text, body, cycle, first, second, edgeA, edgeB, gap, dots};
+  }
+  return null;
+}
+
+function motifAtWidth(width, edge, gap, dot, terminalDot) {
+  const interior = width - 2*edge;
+  const count = (interior + gap) / (dot + gap);
+  if (!Number.isInteger(count) || count < 1 || (!terminalDot && edge !== gap)) return null;
+  return Array.from({length:width},(_,index) => {
+    return index < edge || index >= width-edge || (index-edge)%(dot+gap) >= dot ? 'MC' : 'CC';
+  });
+}
+
+function ribRows(width, count, page, initialFace) {
+  return Array.from({length:count},(_,index) => {
+    const face = index%2 ? (initialFace==='WS'?'RS':'WS') : initialFace;
+    const row = stitchRow(index+1,face,page,width,width,[[width,'knit','MC']]);
+    row.cells = row.cells.map((_,column) => column%2 ? 'knit' : 'purl');
+    return row;
+  });
+}
+
+function sleeveJoin(text, page, width, lastRow, cycle, phases) {
+  const start = text.match(/\bSHAPE SLEEVES\s*:\s*Cast on\s+(\d+)\s*sts?\.?\s+at\s+(?:the\s+)?beg(?:inning)?\s+of\s+(?:the\s+)?next\s+2\s+rows\b/i);
+  if (!start) return null;
+  const added = Number(start[1]);
+  if (added<1 || width+2*added>500 || lastRow%2) return null;
+  const rows = [0,1].map(index => {
+    const local = lastRow+index+1;
+    const before = width+index*added;
+    const repeatRow = (local-1)%cycle+1;
+    const color = phases.includes(repeatRow) ? null : 'MC';
+    const existing = [before,'knit',color];
+    const newStitches = [added,'document-cast-on',color];
+    const segments = index ? [newStitches,existing] : [[added,null],existing,newStitches];
+    const row = stitchRow(index+1,index?'WS':'RS',page,before,before+added,segments);
+    if (!color) row.provisional = true;
+    return row;
+  });
+  return {key:'polka-sleeve-start',title:'소매 양쪽 코잡기',pages:[page],rows,
+    notes:[added + '코씩 두 단의 시작에 잡아 소매 가장자리를 만듭니다.']};
+}
+
+function verifiedDotPlan(motif) {
+  const {text,body,page,cycle,first,second,edgeA,edgeB,gap,dots} = motif;
+  const shape = text.slice(body).match(/^BACK\s*:\s*(?:With\s+MC,?\s*)?cast\s+on\s+(\d+)\s*sts?\.?\s*Work\s+k\s*1,?\s*p\s*1\s+ribbing\s+for\s+(\d+)\s+rows?\.?\s*Change\s+to\s+pattern\.?\s*On\s+(\d+)(?:st|nd|rd|th)\s+pattern\s+row,?\s*dec\.?\s*1\s*st\s+each\s+end;?\s*then\s+every\s+(\d+)(?:st|nd|rd|th)\s+row\s+(\d+)\s+times\s+more\.?\s*Work\s+(\d+)\s+rows?\s+even\.?\s*Inc\.?\s+1\s*st\s+each\s+end\s+once;?\s*then\s+every\s+(\d+)(?:st|nd|rd|th)\s+row\s+(\d+)\s+times,?\s+keeping\s+pattern\s*\([^)]*\)\.?\s*Work\s+(\d+)\s+rows?\s+even/i);
+  if (!shape) return null;
+  const [cast,rib,firstDec,decGap,decMore,wait,incGap,incMore,after] = shape.slice(1).map(Number);
+  const lastDec = firstDec + decGap*decMore;
+  const firstInc = lastDec + wait + 1;
+  const lastRow = firstInc + incGap*incMore + after;
+  const maxWidth = Math.max(cast,cast-2*(decMore+1)+2*(incMore+1));
+  if ([cast,rib,firstDec,decGap,decMore,wait,incGap,incMore,after].some(n => !Number.isSafeInteger(n) || n<1)
+    || lastRow < second+1 || maxWidth > 500 || lastRow > 400 || rib > 400 || cast%2 || rib%2
+    || cast-2*(decMore+1)<4) return null;
+  const rows = [];
+  let before = cast;
+  let withAnchor = 0;
+  for (let n=1; n<=lastRow; n++) {
+    const change = n>=firstDec&&n<=lastDec&&(n-firstDec)%decGap===0 ? -2
+      : n>=firstInc&&n<=lastRow-after&&(n-firstInc)%incGap===0 ? 2 : 0;
+    const width = before+change;
+    const phase = (n-1)%cycle+1;
+    const dotRound = [first,first+1,second,second+1].includes(phase);
+    const anchor = dotRound && n<=cycle && change===0;
+    const color = anchor ? motifAtWidth(width, phase<=first+1 ? edgeA : edgeB,gap,dots,phase>first+1)
+      : Array(width).fill(dotRound ? null : 'MC');
+    if (!color) return null;
+    if (anchor) withAnchor++;
+    const pad = (maxWidth-width)/2;
+    const row = stitchRow(n,n%2?'RS':'WS',page,before,width,[[pad,null],[width,'knit'],[pad,null]]);
+    row.colors.splice(pad,width,...color);
+    if (change) row.cells[pad] = row.cells[pad+width-1] = change>0?'document-increase-one':'document-decrease-one';
+    if (dotRound && !anchor) row.provisional = true;
+    rows.push(row);
+    before = width;
+  }
+  if (withAnchor !== 4) return null;
+  const ribStart = [stitchRow(0,null,page,0,cast,[[cast,'document-cast-on','MC']],'코잡기'), ...ribRows(cast,rib,page,'RS')];
+  const sections = [
+    {key:'polka-rib',title:'앞·뒤판 밑단',pages:[page],rows:ribStart,notes:['앞판은 소매 가장자리 늘림 전까지 뒤판과 같은 바탕을 사용합니다.']},
+    {key:'polka-body',title:'앞·뒤판 몸통 성형',pages:[page],rows,notes:['원문에 적힌 기본 단수로 겨드랑이까지의 코수를 계산합니다. 처음 두 배색 쌍의 코를 표시합니다.'],
+      issues:[{page,message:'이후 점무늬의 가장자리 배치는 원문 대조가 필요합니다. 실 색이 없는 배색 단은 몸통의 코수와 작업면만 표시합니다.'}]},
+  ];
+  let fixedRows = rib + rows.filter(row=>!row.provisional).length;
+  const afterBody = text.slice(body+shape[0].length).split(/\b(?:FRONT|FINISHING)\s*:/i,1)[0];
+  const shoulders = sleeveJoin(afterBody,page,before,lastRow,cycle,[first,first+1,second,second+1]);
+  if (shoulders) {
+    sections.push(shoulders);
+    fixedRows += shoulders.rows.filter(row=>!row.provisional).length;
+  }
+  sections.push({key:'polka-neck-review',title:'소매 늘림과 앞·뒤 목 성형',pages:[page],rows:[],notes:[],
+    issues:[{page,message:'소매 늘림, 목 줄임과 부분 배색이 동시에 진행되는 구간은 작업 단과 점 위치를 대조해 주세요.'}]});
+  const band = text.match(/\bNECKBANDS?\s*:\s*[^:]{0,180}?\bpick up and k\s+(\d+)\s*sts?\s+around back of neck\b[\s\S]{0,50}?\bk\s*1,?\s*p\s*1\s+ribbing\s+for\s+(\d+)\s+rows?\.?\s*bind off\.?\s*pick up\s+(\d+)\s*sts?\s+around front of neck\s+and work as for back\b/i);
+  const sleeve = band && text.slice(band.index+band[0].length,band.index+band[0].length+170)
+    .match(/\bSLEEVE BANDS?\s*:\s*pick up\s+(\d+)\s*sts?\s+across sleeve edge\s*\.?\s*work as for neckbands?\b/i);
+  if (band && sleeve) {
+    const [backWidth,bandRows,frontWidth] = band.slice(1).map(Number);
+    const sleeveWidth = Number(sleeve[1]);
+    if (bandRows<=30 && [backWidth,frontWidth,sleeveWidth].every(width=>width>=2&&width<=500&&width%2===0)) {
+      for (const [key,title,width] of [['polka-back-band','뒤 목둘레',backWidth],['polka-front-band','앞 목둘레',frontWidth],['polka-sleeve-band','소매단',sleeveWidth]]) {
+        sections.push({key,title,pages:[page],notes:[],rows:[
+          stitchRow(0,'RS',page,0,width,[[width,'document-pick-up','MC']],'코줍기'),
+          ...ribRows(width,bandRows,page,'WS'),
+          stitchRow(0,bandRows%2?'RS':'WS',page,width,0,[[width,'document-bind-off','MC']],'코막음'),
+        ]});
+        fixedRows += bandRows;
+      }
+    }
+  }
+  if (!sections.some(section=>section.key==='polka-sleeve-band')) {
+    sections.push({key:'polka-band-review',title:'목둘레와 소매단',pages:[page],rows:[],notes:[],
+      issues:[{page,message:'목과 소매에 줍는 코수와 고무뜨기 작업을 대조해 주세요.'}]});
+  }
+  return {sections,fixedRows,complete:false};
+}
+
 function applySlipNotes(plan, document) {
   if (!plan) return plan;
   const notes = document.input.slice(0,document.setup.page).join(' ').replace(/\s+/g,' ');
@@ -315,17 +470,22 @@ function applySlipNotes(plan, document) {
 function identify(pages) {
   const document = locate(pages);
   if (document) return {sizes:document.sizes};
-  return scanColorMotif(pages) ? {sizes:['공통']} : null;
+  return staggeredDots(pages) || scanColorMotif(pages) ? {sizes:['공통']} : null;
 }
 
 function build(pages, size, {core} = {}) {
   const document = locate(pages);
   if (document) return core ? applySlipNotes(buildMiter(document,size,core),document) : null;
+  const checked = staggeredDots(pages);
+  if (checked && size==='공통') {
+    const plan = verifiedDotPlan(checked);
+    return plan ?? buildMotif({page:checked.page,local:checked.first,main:checked.gap,contrast:checked.dots});
+  }
   const motif = scanColorMotif(pages);
   return motif && size === '공통' ? buildMotif(motif) : null;
 }
 
-const api = {identify,build};
+const api = {identify,build,symbols:motifSymbols};
 if (typeof module === 'object' && module.exports) module.exports = api;
 else window.WrittenStripes = api;
 })();
