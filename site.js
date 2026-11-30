@@ -40,11 +40,13 @@ function drawGlyph(container, symbol, entry) {
   container.replaceChildren(fallback,image);
   image.src=entry.path;
 }
-let pdfPages=null, edition=null;
+let pdfPages=null, edition=null, documentTitle='';
 let pageNumber=1;
 let selection=null;
 const reviews = new Set();
 let sourceSize="";
+let sourceDocument=null;
+const wholeDocumentView=window.WrittenDocumentUI?.create({chart,statusLine,sourcePage});
 function updateSelectionButton() {
   useSelection.disabled=!source.value.slice(source.selectionStart,source.selectionEnd).trim();
 }
@@ -61,6 +63,9 @@ function render(follow=false) {
   const sourceEdition=edition;
   const reviewIsActive=Boolean(currentSelection&&reviews.size);
   const pages=pdfPages||source.value.split('\f');
+  const wholeDocument=!sourceEdition&&wholeDocumentView&&(pdfPages||window.WrittenWhole?.supportsPaste(pages))
+    ?window.WrittenWhole?.identify(pages,{title:documentTitle}):null;
+  sourceDocument=wholeDocument;
   chartReview.hidden=!reviewIsActive;
   reviewPreview.hidden=true;
   reviewReset.hidden=!reviewIsActive;
@@ -73,16 +78,22 @@ function render(follow=false) {
   updateSelectionButton();
   document.querySelector('#viewer label').textContent=edition?'현재 쪽의 글':'현재 쪽의 글 · 수정할 수 있음';
   sourceHint.textContent=pdfPages?(edition?'차트의 단 번호를 누르면 해당 원문을 볼 수 있어요.'
+    :wholeDocument&&!currentSelection?'전체 도식에서 작업 구간을 고르고 단 번호를 눌러 원문으로 이동할 수 있어요. 필요한 단의 글만 선택해서 그릴 수도 있어요.'
     :'그릴 단의 텍스트를 선택한 뒤 선택한 단 그리기를 누르세요. 글이 나오지 않으면 원문을 보며 입력할 수 있어요. PDF는 브라우저 안에서 읽습니다.')
     :'단 번호와 겉면·안면을 적으면 차트가 나타납니다. 필요한 단만 선택해 그릴 수도 있어요.';
-  const sizes = sourceEdition?jacketSizes[sourceEdition]:WrittenChart.sizesIn(pages);
+  const documentScope=wholeDocument&&!currentSelection;
+  const sizes = sourceEdition?jacketSizes[sourceEdition]:documentScope?wholeDocument.sizes:WrittenChart.sizesIn(pages);
   const previous = sourceSize;
   size.replaceChildren(...(sizes.length ? sizes : ['공통']).map(value => new Option(value,value)));
   if (sizes.includes(previous)) size.value = previous;
-  sourceSize=size.value;
+  if(!wholeDocument||documentScope)sourceSize=size.value;
   if(sourceEdition){showJacketChart(sourceEdition,size.value);return;}
   const scope=currentSelection?currentSelection.page+'쪽 선택 구간 · ':'';
   try {
+    if(documentScope){
+      wholeDocumentView.render(window.WrittenWhole.build(pages,size.value,{title:documentTitle}),{linkSource:Boolean(pdfPages),follow});
+      return;
+    }
     if (!pages.some(page=>page.trim())) { statusLine.textContent = pdfPages?'추출할 텍스트가 없어요. 원문을 보며 현재 페이지에 단별 지시를 입력하세요.':'왼쪽에 도안을 입력하세요.'; return; }
     const {rows,pending} = WrittenChart.extract(pages,size.value,currentSelection);
     if (pending.length) throw Error('직접 확인할 줄\n' + pending.join('\n'));
@@ -250,7 +261,7 @@ shortRowMethodInput.addEventListener('change',()=>{
   render();
 });
 size.addEventListener('change',()=>{
-  sourceSize=size.value;
+  if(!selection||!sourceDocument)sourceSize=size.value;
   if(selection){
     reviews.clear();
     startStitchesInput.value='';
@@ -263,6 +274,12 @@ render();
 
 document.addEventListener('reference-assets-ready',()=>render());
 
-document.addEventListener('pdf-ready',event=>{pdfPages=event.detail.pages;edition=event.detail.edition;sourcePage(1);render(true);});
+document.addEventListener('pdf-ready',event=>{
+  pdfPages=event.detail.pages;
+  edition=event.detail.edition;
+  documentTitle=(event.detail.fileName||'').replace(/\.pdf$/i,'').replace(/^purlsoho\.com-/i,'').replace(/_/g,' ').trim();
+  sourcePage(1);
+  render(true);
+});
 document.addEventListener('pdf-go',event=>sourcePage(event.detail));
-document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;pageNumber=1;selection=null;reviews.clear();source.value='';render();});
+document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;documentTitle='';pageNumber=1;selection=null;reviews.clear();wholeDocumentView?.reset();source.value='';render();});
