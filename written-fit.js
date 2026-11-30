@@ -420,8 +420,10 @@ function koreanGarment(pages, size, core, garment) {
     Number(leftBeginning),Number(rightEnd),Number(leftPast),frontWidth,firstFront.page);
   const frontTurns = front.require(/^2단\s*\(안면\):\s*이전에 안면에서 '턴'한 곳까지 안뜨기하고\s*(\d+)코 더 안뜨기, 턴\.\s*3단\s*\(겉면\):\s*이전에 겉면에서 '턴'한 곳까지 겉뜨기하고\s*(\d+)코 더 겉뜨기, 턴\.\s*4단\s*\(안면\):\s*이전에 안면에서 '턴'한 곳까지 안뜨기하고\s*(\d+)코 더 안뜨기, 턴/im);
   const repeatFront = read(front,'^1-4단을 한번만 뜨고, 3단과 4단을\\s*'+sizeVector+'번 더 떠줍니다\\. 마지막 안면을 뜰 땐 턴을' +
-    '\\s*하지 않습니다\\. \\(마지막으로 겉면에서 한 경사뜨기 턴에서는 왼쪽 바늘에\\s*'+sizeVector+'코가 남아\\s*있습니다');
-  const [frontTimes,frontReserve] = repeatFront.values.map(value=>amount(value,repeatFront.page,0));
+    '\\s*하지 않습니다\\. \\(마지막으로 겉면에서 한 경사뜨기 턴에서는 왼쪽 바늘에\\s*'+sizeVector+'코가 남아\\s*있습니다' +
+    '(?:[.。)）\\s]*\\(?(다음\\s*단은\\s*겉면입니다))?');
+  const [frontTimes,frontReserve] = repeatFront.values.slice(0,2).map(value=>amount(value,repeatFront.page,0));
+  const nextIsRightSide = Boolean(repeatFront.values[2]);
   const [secondPast,moreRS,moreWS] = frontTurns.values.map(Number);
   const frontPast = (previous,face,n) => shoulderShortRow(previous,frontTurns.page,face,
     [{kind:'pastTurn',code:'knit',count:n,targetFace:face}],{turn:true});
@@ -431,7 +433,9 @@ function koreanGarment(pages, size, core, garment) {
     if(i<frontTimes) frontRows.push(frontPast(frontRows.at(-1),'WS',moreWS));
   }
   if (frontRows.at(-1).short?.turnAt !== frontReserve) throw Error(repeatFront.page+'쪽 · 앞 요크 마지막 겉면 턴에 남는 코수가 원문과 맞지 않아요.');
-  frontRows.push({...shoulderShortRow(frontRows.at(-1),repeatFront.page,'WS',[{kind:'last',code:'knit',count:0}]),provisional:true});
+  const finalFrontRow = shoulderShortRow(frontRows.at(-1),repeatFront.page,'WS',[{kind:'last',code:'knit',count:0}]);
+  if (!nextIsRightSide) finalFrontRow.provisional = true;
+  frontRows.push(finalFrontRow);
   const frontLength = read(front,'소매에서 따라 쟀을 때,\\s*'+sizeVector+'cm 가 될 때까지 뜹니다');
   const firstFrontFit = {...shoulderShortRow(frontRows.at(-1),frontLength.page,'RS',[{kind:'last',code:'knit',count:0}]),local:1};
 
@@ -483,8 +487,9 @@ function koreanGarment(pages, size, core, garment) {
     leftSection,
     rightSection,
     makeSection('garment-front','앞판 요크 경사뜨기',front.page,{
-      rows:frontRows,notes:['양쪽 어깨 사이에 '+bridge+'코를 잡고 양옆을 한 코씩 늘린 뒤에도 이전 턴 위치를 이어서 사용해요.'],
-      issues:[{page:repeatFront.page,message:'마지막 안면에서 턴하지 않고 다음 겉면으로 넘어가는 지시를 끝까지 안뜨는 것으로 해석했어요. 원문과 대조해 주세요.'}],
+      rows:frontRows,notes:['양쪽 어깨 사이에 '+bridge+'코를 잡고 양옆을 한 코씩 늘린 뒤에도 이전 턴 위치를 이어서 사용해요.',
+        ...(nextIsRightSide ? ['마지막 안면은 중간에서 되돌리지 않고 가장자리까지 안뜨기해요. 다음 단은 겉면에서 시작해요.'] : [])],
+      issues:nextIsRightSide ? [] : [{page:repeatFront.page,message:'마지막 안면을 어디에서 마치고 다음 단을 어느 면에서 시작하는지 확인해 주세요.'}],
     }),
     makeSection('garment-front-fit','앞판 요크 길이',frontLength.page,{
       rows:[firstFrontFit],notes:['소매 구멍을 따라 잰 길이예요. 안면에서 마치고, 입력 단수에 첫 겉면 한 단을 포함해요.'],
@@ -513,7 +518,7 @@ function koreanGarment(pages, size, core, garment) {
     ]}),
     makeSection('garment-finish','실 정리',finishEnds.page,{notes:['남은 실 끝을 정리해요.']}),
   ];
-  return partialGarment(size,sections);
+  return {...partialGarment(size,sections),complete:nextIsRightSide};
 }
 
 function partialGarment(size,sections) {
@@ -610,6 +615,7 @@ function englishGarment(pages,size,core,garment) {
   const backLast = back.require(/^Next row \(WS\): Purl to end of row\./im);
   backShortRows.push(draft(backWidth,[...shortSteps,[backLast.page,'WS','Purl']],'german').at(-1));
   const backStripe = back.require(/Work a (\d+) row wide stripe, when the work\s*measures approx\. (\d+(?:\.\d+)?) cm/im);
+  back.require(/the first row of\s+the stripe[^.]*\bRS row\./i);
   const backPlain = plainYoke(back,backWidth);
   const backArmhole = armhole(back,backWidth);
   const leftSection = shoulder(left,false);
@@ -627,6 +633,7 @@ function englishGarment(pages,size,core,garment) {
   const nextFront = front.require(/^Next row \(WS\): Purl across\./im);
   const frontSetup = draft(frontWidth,[[nextFront.page,'WS','Purl']]).map(row=>({...row,local:2}));
   const frontStripe = front.require(/Work a (\d+) row wide stripe in the exact same\s*place as on the back yoke/i);
+  front.require(/count the number of rows along the armhole edge/i);
   const frontPlain = plainYoke(front,frontWidth);
   const frontArmhole = armhole(front,frontWidth);
 
@@ -640,9 +647,9 @@ function englishGarment(pages,size,core,garment) {
     throw Error(bodyJoin.page+'쪽 · 몸통과 겨드랑이 연결의 코수가 맞지 않아요.');
   }
   const bodyLength = read(body,'^Work straight in stockinette stitch until the sweater measures\\s*'+sizeVector+'cm');
-  const bodyStripe = read(body,'work (\\d+) rounds-wide stripes with (\\d+) rounds in the\\s*main colour in between\\. Work a total of\\s*'+sizeVector+'stripes on the body');
+  const bodyStripe = read(body,'work (\\d+) rounds-wide stripes with (\\d+) rounds in the\\s*main colour in between\\. Work a total of\\s*'+sizeVector+'stripes on the body\\s*\\(?(?:incl\\.|including)\\s+the stripe\\s+on the yoke');
   const joiningBody = {
-    local:1,face:'RS',pages:[bodyJoin.page],before:frontCount+backCount,after:bodyWidth,label:'앞뒤판과 겨드랑이 연결',
+    local:0,face:'RS',pages:[bodyJoin.page],before:frontCount+backCount,after:bodyWidth,label:'앞뒤판과 겨드랑이 연결',
     cells:[...Array(rightUnderarm).fill('document-cast-on'),...Array(backCount).fill('knit'),
       ...Array(leftUnderarm).fill('document-cast-on'),...Array(frontCount).fill('knit')],
   };
@@ -675,6 +682,17 @@ function englishGarment(pages,size,core,garment) {
   const armWhole = sleeves.require(/^beginning of the round is still at the bottom of the armhole\./im);
   sleeveCap.push(draft(sleeveWidth,[...capSteps,[armWhole.page,'RS','Knit']],'german').at(-1));
   const sleeveLength = read(sleeves,'^Work in the round in stockinette stitch until the sleeve measures\\s*'+sizeVector+'cm');
+  const sleeveStripe = sleeves.require(/Work a (\d+) rounds wide stripes? along the sleeve\.\s*The first stripe[^.]*same number of rounds from the bottom of the armhole as the first\s*stripe on the body\. A total of (\d+) stripes[^.]*each sleeve\./i);
+  const introduction = block(locatedLines(pages).filter(record => record.page >= back.page - 1 && record.page <= back.page));
+  const overallStripe = introduction.require(/\bstripes\b[^.\n]{0,45}?(\d+)\s*(?:rows?\s*\/\s*rounds?|rounds?\s*\/\s*rows?)[^.]{0,180}?\bmain colou?r\b[^.]{0,70}?(\d+)\s*(?:rounds?|rows?)/i);
+  const [stripeWidth, between] = bodyStripe.values.slice(0,2).map(value => amount(value,bodyStripe.page));
+  const [sleeveStripeWidth, sleeveStripeTotal] = sleeveStripe.values.map(value => amount(value,sleeveStripe.page));
+  const bodyStripeTotal = amount(bodyStripe.values[2],bodyStripe.page) - 1;
+  if ([backStripe.values[0],frontStripe.values[0],overallStripe.values[0],sleeveStripeWidth]
+    .some(value => Number(value) !== stripeWidth) || Number(overallStripe.values[1]) !== between ||
+    bodyStripeTotal < 1 || bodyStripeTotal > 20 || sleeveStripeTotal > 20) {
+    throw Error(bodyStripe.page+'쪽 · 요크, 몸통과 소매의 배색 단수 및 간격을 확인해 주세요.');
+  }
   const neckWidthSource = read(neck,'^pick up and knit sts in extension of these around the neck edge until there are a total of\\s*'+sizeVector+'sts on the needle');
   const neckWidth = amount(neckWidthSource.values[0],neckWidthSource.page);
   const neckRib = neck.require(/^Work (\d+) rounds in rib \(k1, p1\)\.\s*Purl across (\d+) round(?:s)? \(folding edge\)\.\s*Work (\d+) rounds in rib \(k1, p1\)\./im);
@@ -707,6 +725,8 @@ function englishGarment(pages,size,core,garment) {
   const ribRows = Number(neckRib.values[0]);
   const fold = Number(neckRib.values[1]);
   const rest = Number(neckRib.values[2]);
+  const bodyFit = lengthRepeat(amount(bodyLength.values[0],bodyLength.page)+'cm 또는 원하는 전체 길이',bodyWidth,bodyLength.page);
+  const sleeveFit = lengthRepeat(amount(sleeveLength.values[0],sleeveLength.page)+'cm까지 남은 분량',remaining,sleeveLength.page);
   const sections = [
     makeSection('garment-back','뒤판 요크 경사뜨기',back.page,{
       rows:[rowLandmark(backStart.page,backWidth,'document-cast-on','나중에 다시 뜰 수 있게 코잡기'),...backShortRows],
@@ -714,20 +734,20 @@ function englishGarment(pages,size,core,garment) {
     }),
     makeSection('garment-back-plain','뒤판 요크 배색과 길이',backPlain.page,{
       rows:backPlain.rows,
-      issues:[{page:backStripe.page,message:'등 가운데가 약 '+backStripe.values[1]+'cm인 겉면 단부터 '+backStripe.values[0]+'단의 배색을 넣어요. 길이로 정해지는 시작단은 실제 편물에서 확인해 주세요.'}],
+      issues:[{page:backStripe.page,message:'뒤판의 코잡기 가장자리부터 약 '+backStripe.values[1]+'cm에서 시작하는 첫 배색 겉면 단을 입력해 주세요.'}],
     }),
     makeSection('garment-back-armhole','뒤판 암홀 늘림',backArmhole.page,{rows:backArmhole.rows}),
     leftSection,rightSection,
     makeSection('garment-front','앞판 요크 연결과 배색',front.page,{
       rows:[joiningFront,...frontSetup,...frontPlain.rows.map(row=>({...row,local:row.local+2}))],
-      issues:[{page:frontStripe.page,message:'뒤판에서 확인한 위치에 맞춰 '+frontStripe.values[0]+'단의 배색을 넣어요. 실제 암홀 가장자리의 단수를 맞춰 주세요.'}],
+      issues:[{page:frontStripe.page,message:'뒤판의 배색 시작 단을 입력하면 암홀 가장자리에서 센 단수를 앞판에도 맞춥니다.'}],
     }),
     makeSection('garment-front-armhole','앞판 암홀 늘림',frontArmhole.page,{rows:frontArmhole.rows}),
     makeSection('garment-body','몸통 연결과 길이',body.page,{
       rows:[joiningBody],
-      repeat:lengthRepeat(amount(bodyLength.values[0],bodyLength.page)+'cm 또는 원하는 전체 길이',bodyWidth,bodyLength.page),
+      repeat:{...bodyFit,previewOnly:true},
       notes:['오른쪽 겨드랑이에 새로 잡은 코의 가운데에 시작 마커를 걸고 원형으로 이어요.'],
-      issues:[{page:bodyStripe.page,message:'배색 '+bodyStripe.values[0]+'라운드와 바탕 '+bodyStripe.values[1]+'라운드가 반복돼요. 요크 배색을 포함해 '+amount(bodyStripe.values[2],bodyStripe.page)+'개가 되도록 실제 시작 위치를 확인해 주세요.'}],
+      issues:[{page:bodyStripe.page,message:'뒤판 배색 시작 단을 입력하면 겨드랑이 연결 단을 포함해 요크 배색과 몸통 배색 사이의 바탕 '+between+'단을 셉니다.'}],
     }),
     framed(body,'garment-body-rib','몸통 고무단',bodyWidth,bodyRib),
     frameEnd('garment-body-end','몸통 끝 이중뜨기와 코막음',bodyWidth,double.page,bind.page),
@@ -737,10 +757,10 @@ function englishGarment(pages,size,core,garment) {
     }),
     makeSection('garment-sleeve-decrease','양쪽 소매 줄임',decreases.page,{rows:sleeveRows,
       notes:['원형뜨기로 바꾼 뒤 '+interval+'번째 라운드마다 두 코를 줄입니다. 두 소매에 같은 작업을 해요.'],
-      issues:[{page:decreases.page,message:'첫 소매 배색 위치를 몸통의 첫 배색과 맞춰야 해요. 차트의 코수와 줄임 순서를 사용하면서 실제 배색 시작 라운드를 확인해 주세요.'}],
+      issues:[{page:sleeveStripe.page,message:'몸통과 같은 겨드랑이 기준으로 첫 배색을 넣어요. 뒤판 배색 시작 단을 먼저 입력해 주세요.'}],
     }),
     makeSection('garment-sleeve-fit','양쪽 소매 남은 길이',sleeveLength.page,{
-      repeat:lengthRepeat(amount(sleeveLength.values[0],sleeveLength.page)+'cm까지 남은 분량',remaining,sleeveLength.page),
+      repeat:{...sleeveFit,previewOnly:true},
       notes:['줄임을 마친 뒤 목표 길이까지 필요한 라운드를 입력해요.'],
     }),
     framed(sleeves,'garment-sleeve-rib','양쪽 소매 고무단',remaining,sleeveRib),
@@ -753,7 +773,92 @@ function englishGarment(pages,size,core,garment) {
     ],notes:['뒤판 요크에서 쉬는 코와 목 가장자리에서 새로 주운 코를 합쳐 '+neckWidth+'코예요. 접는 선에서는 안뜨기로 뜹니다.']}),
     makeSection('garment-finish','실 정리',ending.page,{notes:['남은 실 끝을 정리해요.']}),
   ];
-  return partialGarment(size,sections);
+  const backPlainRows = backPlain.rows.length;
+  const frontPlainRows = frontPlain.rows.length;
+  const backArmholeRows = backArmhole.rows.length;
+  const frontArmholeRows = frontArmhole.rows.length;
+
+  function placement(backFirst) {
+    const fromArmhole = backPlainRows + backArmholeRows - backFirst;
+    const frontFirst = frontPlainRows + frontArmholeRows - fromArmhole;
+    const bodyFirst = between - (fromArmhole - stripeWidth + 2) + 1;
+    return {frontFirst,bodyFirst};
+  }
+
+  const choices = backPlain.rows.filter(row => {
+    const {frontFirst,bodyFirst} = placement(row.local);
+    return row.face === 'RS' && row.local + stripeWidth - 1 <= backPlainRows &&
+      frontPlain.rows[frontFirst - 1]?.face === 'RS' && frontFirst + stripeWidth - 1 <= frontPlainRows &&
+      bodyFirst >= 1;
+  }).map(row => row.local);
+  const min = choices[0];
+  const max = choices.at(-1);
+  const step = 2;
+  if (!min || choices.some((value,index) => value !== min + index * step)) {
+    throw Error(backStripe.page+'쪽 · 앞뒤 배색을 맞출 수 있는 겉면 단을 확인해 주세요.');
+  }
+  const span = stripeWidth + between;
+  const finalStripeEnd = placement(max).bodyFirst + (Math.max(bodyStripeTotal,sleeveStripeTotal)-1)*span + stripeWidth - 1;
+  if (finalStripeEnd > 500) throw Error(bodyStripe.page+'쪽 · 배색 라운드의 전체 범위를 확인해 주세요.');
+
+  function chartFromStripe(backFirst) {
+    if (!choices.includes(backFirst)) throw Error('표시된 범위 안의 겉면 단을 골라 주세요.');
+    const {frontFirst,bodyFirst} = placement(backFirst);
+    const bodyEnd = bodyFirst + (bodyStripeTotal - 1) * span + stripeWidth - 1;
+    const sleeveEnd = bodyFirst + (sleeveStripeTotal - 1) * span + stripeWidth - 1;
+    const paint = (row,contrast) => ({...row,colors:row.cells.map(cell=>cell ? (contrast?'CC':'MC') : null)});
+    const inStripe = (number, first, last) => number >= first && number <= last && (number - first) % span < stripeWidth;
+    function round(local, width, page, contrast) {
+      return paint({local,face:'RND',pages:[page],before:width,after:width,cells:Array(width).fill('knit')},contrast);
+    }
+    const bodyRows = Array.from({length:bodyEnd},(_,index)=>round(
+      index+1,bodyWidth,bodyStripe.page,inStripe(index+1,bodyFirst,bodyEnd)));
+    const sleeveExtra = Array.from({length:Math.max(0,sleeveEnd-sleeveRows.length)},(_,index)=>round(
+      index+1,remaining,sleeveStripe.page,inStripe(sleeveRows.length+index+1,bodyFirst,sleeveEnd)));
+    const changes = {
+      'garment-back-plain':{
+        rows:backPlain.rows.map(row=>paint(row,row.local >= backFirst && row.local < backFirst+stripeWidth)),
+        notes:['코잡기 가장자리부터 확인한 뒤판 배색은 이 구간의 '+backFirst+'단부터 '+stripeWidth+'단이에요.'],
+      },
+      'garment-front':{
+        rows:[
+          paint(joiningFront,false),
+          ...frontSetup.map(row=>paint(row,false)),
+          ...frontPlain.rows.map(row=>paint({...row,local:row.local+2},row.local >= frontFirst && row.local < frontFirst+stripeWidth)),
+        ],
+        notes:['앞판은 연결·준비 2단을 포함해 '+(frontFirst+2)+'단부터 배색해요. 각 첫 배색단 이후 겨드랑이까지 앞뒤판의 가장자리 단수가 같아요.'],
+      },
+      'garment-body':{
+        rows:[paint(joiningBody,false),...bodyRows],
+        notes:[...sections.find(section=>section.key==='garment-body').notes,
+          '겨드랑이를 연결한 단은 바탕색에 포함해요. 이후 첫 바퀴부터 세면 '+bodyFirst+'라운드에 첫 몸통 배색을 넣어요.',
+          '요크 배색 1개를 포함하면 몸통 배색은 총 '+(bodyStripeTotal+1)+'개예요. 마지막 배색 뒤에는 바탕색으로 길이를 맞춰요.'],
+        repeat:{...bodyFit,prefixRows:bodyEnd,yarn:'MC',countLabel:'겨드랑이 연결 다음부터 뜬 몸통 라운드 총수'},
+      },
+      'garment-sleeve-decrease':{
+        rows:sleeveRows.map(row=>paint(row,inStripe(row.local,bodyFirst,sleeveEnd))),
+        notes:[...sections.find(section=>section.key==='garment-sleeve-decrease').notes,
+          '겨드랑이에서 센 '+bodyFirst+'라운드에 시작해 각 소매에 배색 '+sleeveStripeTotal+'개를 넣어요. 배색 중에도 코를 줄여요.'],
+      },
+      'garment-sleeve-fit':{
+        rows:sleeveExtra,
+        repeat:{...sleeveFit,prefixRows:sleeveExtra.length,yarn:'MC',countLabel:'줄임을 마친 뒤 뜬 라운드 수'},
+      },
+    };
+    const updated = sections.map(section => {
+      if (changes[section.key]) return {...section,issues:[],...changes[section.key]};
+      return {...section,rows:section.rows.map(row=>paint(row,false)),
+        ...(section.repeat && {repeat:{...section.repeat,yarn:'MC'}})};
+    });
+    return {...partialGarment(size,updated),complete:true};
+  }
+
+  return {...partialGarment(size,sections),linkedMeasurement:{
+    key:'yoke-stripe-start',
+    label:'뒤판 메리야스의 첫 배색 단',
+    hint:'뒤판 코잡기 가장자리부터 약 '+backStripe.values[1]+'cm에서 배색을 시작할 겉면 단을 이 차트의 뒤판 메리야스 구간에서 세어 입력하세요. 어깨 경사뜨기는 이 단수에 넣지 않아요.',
+    page:backStripe.page,min,max,step,apply:chartFromStripe,
+  }};
 }
 
 function build(pages,size,{core}) {
