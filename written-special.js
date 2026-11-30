@@ -23,6 +23,7 @@ const decreaseStart = /^Decrease\s+(?:Rnd|Round)\s+(\d+)\s*:/i;
 const decreaseWork = /^Decrease\s+(?:Rnd|Round)\s+\d+\s*:\s*\*\s*Work\s+(\d+(?:\s*\([\d\s,]+\))?)\s*(?:stitches|sts?)\s+in\s+Faux\s+Fisherman['’]?s?\s+Rib\s+pattern\s+as\s+established\s*,\s*K2tog\s*\*\s*repeat\s+(?:between\s+the\s+(?:"\*\s*\*"|“\*\s*\*”)s?\s+)?(?:until|to)\s+(?:the\s+)?end\s+of\s+(?:the\s+)?round\.?\s*\(\s*(\d+(?:\s*\([\d\s,]+\))?)\s*(?:stitches|sts?)\s*\)/i;
 const repeatCrown = /^Repeat\s+(?:Rnds?|Rounds?)\s*2\s*(?:-|through|to)\s*4\s*\.$/i;
 const bindOff = /^Bind off all (?:stitches|sts?)\b/i;
+const keepFauxColumns = /\bkeep\s+faux\s+fisherman['’]?s?\s+rib\s+pattern\s+(?:correct\s+)?as established\s+throughout\s+(?:the\s+)?decreases\b/i;
 const quantities = ['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
 
 function entriesOf(pages) {
@@ -152,10 +153,23 @@ function belowCells(width) {
   return Array.from({length: width}, (_, index) => index % 2 ? 'knit' : 'knitBelow');
 }
 
+function decreaseCells(before, work, keepColumns) {
+  const cells = [];
+  for (let start = 0; start < before; start += work + 2) {
+    for (let offset = 0; offset < work; offset++) {
+      const index = start + offset;
+      cells.push(keepColumns ? (index % 2 ? 'knitBelow' : 'knit') : 'document-established');
+    }
+    cells.push('k2tog');
+  }
+  return cells.reverse();
+}
+
 function crownRows(entries, from, width, yarn, sizeIndex, sizeCount) {
   const starts = entries.flatMap((entry, index) => index >= from && decreaseStart.test(entry.text) ? [index] : []);
   if (!starts.length || starts.length > 50) return null;
   const first = entries[starts[0]];
+  const keepColumns = keepFauxColumns.test(paragraph(entries,from,starts[0]));
   const rows = [];
   let fixedRows = 0;
   let before = width;
@@ -170,8 +184,9 @@ function crownRows(entries, from, width, yarn, sizeIndex, sizeCount) {
     const g = established[sizeIndex];
     const decreaseCount = before / (g + 2);
     if (!Number.isInteger(decreaseCount) || before - decreaseCount !== statedAfter[sizeIndex]) return null;
-    const cells = Array.from({length: decreaseCount}, () => [...Array(g).fill('document-established'), 'k2tog']).flat().reverse();
-    rows.push(makeRow(rows.length + 1, entry.page, before, cells, yarn, '줄임 위치'));
+    const cells = decreaseCells(before,g,keepColumns);
+    rows.push(makeRow(rows.length + 1, entry.page, before, cells, yarn, keepColumns ? '무늬를 유지하며 줄임' : '줄임 위치'));
+    if (keepColumns) fixedRows++;
     before = statedAfter[sizeIndex];
     if (index === starts.length - 1) break;
     const inter = entries.slice(start + 1, next);
@@ -197,9 +212,10 @@ function crownRows(entries, from, width, yarn, sizeIndex, sizeCount) {
   rows.push(makeRow(rows.length + 1, entries[final].page, before, Array(before).fill('knit'), yarn));
   fixedRows++;
   rows.push(actionRow(entries[ending].page, before, yarn));
-  return {fixedRows, section: part('faux-crown', '정수리 줄임과 코막음', first.page, rows, {
-    issues: [{page: first.page, message: '줄임 위치와 코수는 원문과 맞습니다. 점 기호는 무늬를 유지하는 코이며, 겉뜨기와 아래 코 뜨기의 위치는 원문과 대조해 주세요.'}],
-  }), end: ending + 1};
+  const options = keepColumns
+    ? {notes:['줄임에 들어가기 전 무늬단의 열을 따라 겉뜨기와 아래 코 뜨기를 표시합니다. 두 코를 함께 뜬 뒤에도 아직 뜨지 않은 코는 기존 열을 따릅니다.']}
+    : {issues:[{page: first.page, message: '줄임 위치와 코수는 원문과 맞습니다. 점 기호는 무늬를 유지하는 코이며, 겉뜨기와 아래 코 뜨기의 위치는 원문과 대조해 주세요.'}]};
+  return {fixedRows, section: part('faux-crown', '정수리 줄임과 코막음', first.page, rows, options), end: ending + 1};
 }
 
 function build(pages, size, {core}) {
@@ -222,9 +238,9 @@ function build(pages, size, {core}) {
   if (error) issues.push({page: entries[source.starts[2]].page, message: error.message.replace(/^\d+쪽\s+\d+라운드\s*·\s*/, '')});
   if (!length) issues.push({page: fitPage, message: '브리오슈 반복을 마치는 길이를 원문에서 확인해 주세요.'});
   const repeat = pair && length && {
-    lengthLabel: measured, mode: 'round', startFace: 'RND', prefixRows: 2, yarn: castColor,
+    lengthLabel: measured, mode: 'round', startFace: 'RND', prefixRows: 2, cycleLength: pair.length, yarn: castColor,
     stitches: width, suffixRows: [], page: fitPage, templateRows: pair,
-    ...(error && {previewOnly: true}),
+    ...(error && {previewOnly:true,reviewLabel:'겹코를 BRK로 읽어 반복 펼치기'}),
   };
   const notes = [];
   if (setup.length) notes.push('원형 브리오슈의 준비 라운드 두 개를 차트에서 확인할 수 있습니다.');

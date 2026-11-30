@@ -49,6 +49,7 @@
       cells: template?.cells ?? Array(repeat.stitches).fill('knit'),
       colors: template?.colors ?? (repeat.yarn ? Array(repeat.stitches).fill(repeat.yarn) : undefined),
       sample: isSample,
+      ...(repeat.previewOnly && {provisional:true}),
     };
   }
 
@@ -232,7 +233,7 @@
   }
 
   function measuredControl(repeat, count, update) {
-    if (repeat.previewOnly) {
+    if (repeat.previewOnly && !repeat.reviewLabel) {
       return node('p', repeat.lengthLabel + ' 구간 · 원문 해석을 확인할 반복 예시', 'document-measured');
     }
     const unit = repeat.mode === 'round' ? '라운드' : '단';
@@ -250,7 +251,7 @@
     field.inputMode = 'numeric';
     field.value = count ?? '';
     field.setAttribute('aria-describedby', 'document-measured-status');
-    const apply = node('button', '차트에 적용');
+    const apply = node('button', repeat.reviewLabel || '차트에 적용');
     apply.type = 'submit';
     const controls = node('div', '', 'document-measured-input');
     controls.append(label, field, apply);
@@ -261,6 +262,12 @@
     function showStatus(value) {
       status.classList.remove('document-error');
       field.removeAttribute('aria-invalid');
+      if (repeat.previewOnly) {
+        status.textContent = value === undefined
+          ? '원문에서 검토가 필요한 해석으로 반복 예시를 표시합니다. 단수를 입력하면 같은 해석으로 펼칩니다.'
+          : value + unit + ' 중 반복에 적용한 해석에 확인 표시가 붙습니다.';
+        return;
+      }
       status.textContent = value === undefined
         ? '원문에는 길이만 적혀 있어 반복 예시가 표시됩니다. 뜨고 난 뒤 ' + unit + ' 수를 입력하세요.'
         : value + unit + '을 표시합니다. 값을 지운 뒤 적용하면 반복 예시로 돌아갑니다.';
@@ -275,6 +282,8 @@
         error = field.min + ' 이상의 정수를 입력하세요.';
       } else if (!isEmpty && value > Number(field.max)) {
         error = field.max + ' 이하로 입력하세요.';
+      } else if (!isEmpty && repeat.cycleLength && (value - repeat.prefixRows) % repeat.cycleLength !== 0) {
+        error = '준비 단을 제외한 반복 분량을 ' + repeat.cycleLength + unit + '씩 입력하세요.';
       } else if (!isEmpty && repeat.endFace && faceAt(repeat, value - repeat.prefixRows - 1) !== repeat.endFace) {
         const side = repeat.endFace === 'WS' ? '안면' : '겉면';
         error = '원문의 마치는 면은 ' + side + '입니다. 마지막 ' + unit + '의 면을 확인해 주세요.';
@@ -441,7 +450,7 @@
             renderTable(diagram, section, count, linkSource ? sourcePage : null, palette);
           }
         };
-        let initialCount = section.repeat?.previewOnly ? undefined : counts.get(countKey);
+        let initialCount = section.repeat?.previewOnly && !section.repeat.reviewLabel ? undefined : counts.get(countKey);
         if (section.repeat) {
           if (initialCount < minimumRepeat(section.repeat)) initialCount = undefined;
           panel.append(measuredControl(section.repeat, initialCount, count => {
