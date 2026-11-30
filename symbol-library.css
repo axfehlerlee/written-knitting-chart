@@ -1,0 +1,141 @@
+#symbol-library {
+  min-width: 0;
+  margin-top: 24px;
+  padding: 14px 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+#symbol-library > summary {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.library-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 12px 0 6px;
+}
+
+.library-tools label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 14px;
+}
+
+#library-search,
+#library-filter {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  background: var(--input);
+  color: var(--text);
+  font: inherit;
+}
+
+#library-matches,
+#library-action-status {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#library-action-status:empty {
+  margin: 0;
+}
+
+#library-action-status.error {
+  color: var(--error);
+}
+
+#library-grid {
+  max-height: min(58vh, 38rem);
+  overflow: auto;
+  padding: 4px;
+}
+
+.library-craft + .library-craft {
+  margin-top: 18px;
+}
+
+.library-craft-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.library-group-title {
+  margin: 8px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.library-symbols {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 104px), 1fr));
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.library-symbol {
+  display: grid;
+  grid-template-rows: 48px auto;
+  align-content: start;
+  justify-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 5px;
+  text-align: center;
+}
+
+.library-symbol:hover {
+  border-color: var(--accent);
+}
+
+.library-thumbnail {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 4px;
+  background: #fbfcfa;
+}
+
+.library-thumbnail img {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.library-symbol-name {
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+#library-provenance {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#library-provenance a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 400px) {
+  .library-tools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
