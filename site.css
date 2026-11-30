@@ -76,3 +76,34 @@ button:disabled{background:var(--unworked);color:var(--muted);cursor:default}
 .chart-legend-item{display:inline-flex;align-items:center;gap:4px}
 .chart-legend-mark{display:inline-block;min-width:1em;text-align:center}
 #chart .chart-legend-mark .reference-glyph{height:1.05rem}
+.ocr-tools,
+.ocr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
+.ocr-tools {
+  margin: .5rem 0;
+}
+
+#ocr-progress {
+  margin: 0;
+  color: var(--muted);
+}
+
+.ocr-review {
+  margin: .6rem 0;
+  padding: .6rem .8rem;
+  border: 1px solid var(--panel-border);
+  border-radius: .5rem;
+}
+
+.ocr-review h3 {
+  margin: 0;
+}
+
+.ocr-review textarea {
+  min-height: 9rem;
+}
