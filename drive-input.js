@@ -153,7 +153,6 @@ if (button && status) {
     status.textContent = 'Google Drive 연결이 아직 설정되지 않았어요. 이 기기에서 PDF를 열 수 있어요.';
   } else {
     button.disabled = false;
-    if (config.testAudience) button.textContent = 'Drive에서 PDF 열기 (테스트)';
     let active;
     function stop() {
       active?.controller.abort();
