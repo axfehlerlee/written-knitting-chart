@@ -2,9 +2,13 @@
 'use strict';
 
 const profiles = {
-  baby: {page: 2, sizes: ['32', '34', '36', '38'], name: '케이블 블라우스'},
-  bernat: {page: 11, sizes: ['12', '14', '16'], name: 'Bernat Style 1478'},
+  front: {sizes: ['32', '34', '36', '38'], title: '앞판 꽈배기 스캔'},
+  yoke: {sizes: ['12', '14', '16'], title: '뒤판 요크 스캔'},
 };
+const scanLayouts = new Map([
+  ['573b658d8cc66ff739da4f9c99c0ab25a2f47bab21ca40d817961bdfc85212e4', {kind:'front',page:2}],
+  ['d695416899ca62416e42925420be45e15fad5c5f9b17e5288dce058cdd42371a', {kind:'yoke',page:11,printedContinuation:17,continuationPage:19}],
+]);
 const vector = String.raw`(\d+)(?:\s*\(\s*(\d+(?:\s*[:,;\-]\s*\d+|\s+\d+)*)\s*\))?`;
 const rowTitle = number => new RegExp(
   String.raw`(?:\brow\s*${number}\b|\b${number}${number === 1 ? 'st' : number === 2 ? 'nd' : 'rd'}\s+row\b)\s*(?:\([^)]{1,30}\)\s*)?[.:\-]+\s*`,
@@ -22,24 +26,24 @@ function countVector(read, total, index) {
   return values.length === total && values.every(value => value >= 1 && value <= 500) ? values[index] : null;
 }
 
-function scanName(title) {
-  return (title ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function signature(pages, title) {
-  if (pages.length === 2 && /\b(?:front|back)[.:]\s*(?:[-–—]|with|using|size)/i.test(pages[1])
-      && /\b(?:baby\s+cable|back\s+(?:of\s+)?(?:the\s+)?2nd\s+st)\b/i.test(pages[1])) return 'baby';
-  if (pages.length >= 11 && /\b1478\b/.test(pages[10]) && /\byoke\s+pattern\s+stitch\s*:/i.test(clean(pages[10]))) return 'bernat';
-  const name = scanName(title);
-  // 스캔 전에는 알려진 파일명으로 원문 쪽 링크만 안내
-  if (pages.length === 2 && pages[1].trim().length < 65 && /(?:50s)?babycableblouse/.test(name)) return 'baby';
-  if (pages.length >= 11 && pages[10].trim().length < 65 && /bernat(?:book35|style1478)/.test(name)) return 'bernat';
+function locate(pages, sourceKey) {
+  const known = scanLayouts.get(sourceKey);
+  if (known && pages.length >= (known.continuationPage ?? known.page)) return known;
+  for (const [index,page] of pages.entries()) {
+    const text = clean(page);
+    if (/\bfront\s*[.:]\s*(?:[-–—]|with|using|size)/i.test(text)
+      && /\bback\s+(?:of\s+)?(?:the\s+)?2nd\s+st\b/i.test(text)
+      && /\bfront\s+(?:of\s+)?(?:the\s+)?2nd\s+st\b/i.test(text)) return {kind:'front',page:index+1};
+    if (/\byoke\s+pattern\s+stitch\s*:/i.test(text) && /\brow\s*11\s*:/i.test(text)
+      && /\b(?:blouse\s+)?back\s*[.:].{0,130}\bcast\s+on\s+\d/i.test(text)) return {kind:'yoke',page:index+1};
+  }
   return null;
 }
 
-function identify(pages, {title} = {}) {
-  const kind = signature(pages, title);
-  return kind ? {sizes: profiles[kind].sizes.slice(), title: profiles[kind].name} : null;
+function identify(pages, {sourceKey} = {}) {
+  const layout = locate(pages,sourceKey);
+  const profile = layout && profiles[layout.kind];
+  return profile ? {sizes:profile.sizes.slice(),title:profile.title} : null;
 }
 
 function issue(page, message) {
@@ -74,7 +78,7 @@ function workedRows(core, pageCount, page, size, width, operations) {
     .map(({label, ...row}) => row);
 }
 
-function frontBaby(text, sizes, index, cast, settings) {
+function frontCable(text, sizes, index, cast, settings) {
   const first = rowTitle(1).exec(text);
   const second = rowTitle(2).exec(text.slice((first?.index ?? 0) + (first?.[0].length ?? 0)));
   if (!first || !second || !cast) return [];
@@ -106,7 +110,7 @@ function frontBaby(text, sizes, index, cast, settings) {
   ]);
 }
 
-function backBernat(text, sizes, index) {
+function backYoke(text, sizes, index) {
   const heading = /\byoke\s+pattern\s+stitch\s*:/i.exec(text);
   if (!heading) return {back: '', width: null, operations: []};
   const definition = text.slice(heading.index + heading[0].length);
@@ -141,7 +145,7 @@ function backBernat(text, sizes, index) {
   return {back, width, operations};
 }
 
-function bernatRib(text, sizes, index, width) {
+function backRib(text, sizes, index, width) {
   const definitions = text.slice(0,text.search(/\byoke\s+pattern\s+stitch\s*:/i));
   const heading = /\brib\s+pattern\s+stitch\b[^.:]{0,24}\bback\b[^.:]{0,20}\bsleeves\b[^.:]{0,10}:/i.exec(definitions);
   if (!heading || !width) return [];
@@ -166,10 +170,11 @@ function bernatRib(text, sizes, index, width) {
   return [`K${edge}, [P3, K9] ${repeats} times, P3, K${edge}`,`P${edge}, [K3, P9] ${repeats} times, K3, P${edge}`];
 }
 
-function build(pages, size, {title, core} = {}) {
-  const kind = signature(pages,title);
-  if (!kind) return null;
-  const {page, sizes} = profiles[kind];
+function build(pages, size, {sourceKey, core} = {}) {
+  const layout = locate(pages,sourceKey);
+  if (!layout) return null;
+  const {kind,page,continuationPage} = layout;
+  const {sizes} = profiles[kind];
   const index = sizes.indexOf(size);
   if (index < 0) return null;
   const text = clean(pages[page - 1] ?? '');
@@ -180,13 +185,13 @@ function build(pages, size, {title, core} = {}) {
     if (width) sections.push(section(key, label, page, [castOn(page,width)]));
     return width;
   };
-  if (kind === 'baby') {
+  if (kind === 'front') {
     const back = pieceAt(text, 'back', 'front');
     const front = pieceAt(text, 'front', 'sleeves?');
     const sleeve = pieceAt(text, 'sleeves?');
     addCast('vintage-back-start','뒤판 시작',back);
     const width = addCast('vintage-front-start','앞판 시작',front);
-    const rows = frontBaby(front,sizes.length,index,width,{core,pageCount:pages.length,page,size});
+    const rows = frontCable(front,sizes.length,index,width,{core,pageCount:pages.length,page,size});
     if (rows.length) {
       fixedRows += rows.length;
       sections.push(section('vintage-front-cable','앞판 기본 꽈배기 무늬',page,rows,
@@ -194,9 +199,9 @@ function build(pages, size, {title, core} = {}) {
     }
     addCast('vintage-sleeve-start','소매 시작',sleeve);
   } else {
-    const back = backBernat(text,sizes.length,index);
+    const back = backYoke(text,sizes.length,index);
     const cast = addCast('vintage-back-start','뒤판 시작',back.back);
-    const ribs = bernatRib(text,sizes.length,index,cast);
+    const ribs = backRib(text,sizes.length,index,cast);
     if (ribs.length) {
       const rows = workedRows(core,pages.length,page,size,cast,ribs).map(row=>({...row,sample:true}));
       sections.push(section('vintage-back-rib','뒤판 늘림 전 고무뜨기 무늬',page,rows,
@@ -214,12 +219,12 @@ function build(pages, size, {title, core} = {}) {
   const message = sections.length
     ? '확인한 코잡기와 기본 무늬를 표시했습니다. 준비단의 길이, 몸판·소매 성형과 마무리는 원문에서 대조해 주세요.'
     : '이 쪽은 이미지로 된 원문입니다. 영어 스캔 글자 읽기로 인식한 글을 원문과 대조한 뒤 적용해 주세요.';
-  const printedContinuation = '소매산과 마무리 지시는 책에 인쇄된 17쪽으로 이어집니다.';
-  const knownBook = kind === 'bernat' && pages.length === 36 && /^bernatbook35(?:pdf)?$/.test(scanName(title));
-  const issues = [issue(page,kind === 'bernat' && !knownBook ? message+' '+printedContinuation : message)];
-  if (knownBook) issues.push(issue(19,printedContinuation));
+  const printed = layout.printedContinuation ?? text.match(/\bcontinued on page\s+(\d+)\b/i)?.[1];
+  const continuation = printed ? '이후 지시는 책에 인쇄된 '+printed+'쪽으로 이어집니다.' : '';
+  const issues = [issue(page,!continuationPage && continuation ? message+' '+continuation : message)];
+  if (continuationPage) issues.push(issue(continuationPage,continuation));
   const review = section('vintage-review','스캔 원문 확인',page,[],[],issues);
-  if (knownBook) review.pages.push(19);
+  if (continuationPage) review.pages.push(continuationPage);
   sections.push(review);
   return {sections, fixedRows, complete: false};
 }

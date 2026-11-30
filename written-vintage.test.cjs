@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const core = require('./chart-core.js');
 const {identify,build,columnCut,readScan} = require('./written-vintage.js');
 
-const babyText = [
+const frontText = [
   'Back: With a smaller needle, cast on 30 (38:46:54).',
   'Front: With a smaller needle, cast on 32 (40:48:56). Inc. 1.',
   '1st row: P1 (5:9:13), * knit into the back of the 2nd st, work the first, slip the pair off,',
@@ -14,7 +14,7 @@ const babyText = [
 ].join('\n');
 
 test('구식 단 표기와 네 사이즈의 꽈배기 기본 단을 앞판 코수에 대조', () => {
-  const pages = ['',babyText];
+  const pages = ['',frontText];
   const identified = identify(pages);
   assert.deepEqual(identified.sizes,['32','34','36','38']);
   for (const [size,width] of identified.sizes.map((size,index)=>[size,33+index*8])) {
@@ -28,13 +28,13 @@ test('구식 단 표기와 네 사이즈의 꽈배기 기본 단을 앞판 코�
     assert.equal(first.cells.filter(cell=>cell==='ktbl').length,3);
     assert.equal(second.after,width);
   }
-  const uncertain = build(['',babyText.replace('ending P1 (5:9:13)','ending P2 (5:9:13)')],'32',{core});
+  const uncertain = build(['',frontText.replace('ending P1 (5:9:13)','ending P2 (5:9:13)')],'32',{core});
   assert.equal(uncertain.fixedRows,0);
   assert.equal(uncertain.sections.at(-1).issues[0].page,2);
 });
 
-const bernatText = [
-  'Style 1478 synthetic yoke example.',
+const yokeText = [
+  'Synthetic yoke example.',
   'Yoke pattern stitch:',
   'Row 1: * P2, K2, repeat, ending P2.',
   'Row 2: * K2, P2, repeat, ending K2.',
@@ -47,7 +47,7 @@ const bernatText = [
 ].join('\n');
 
 test('번호 단과 건너뛴 짝수·홀수 단을 합쳐 요크의 교차 위치를 검증', () => {
-  const pages = [...Array(10).fill(''), bernatText];
+  const pages = [...Array(10).fill(''), yokeText];
   const result = build(pages,'12',{core});
   assert.equal(result.complete,false);
   assert.equal(result.fixedRows,16);
@@ -56,12 +56,12 @@ test('번호 단과 건너뛴 짝수·홀수 단을 합쳐 요크의 교차 위�
   assert.equal(rows[2].spans.filter(span=>span===6).length,2);
   assert.equal(rows[10].spans.filter(span=>span===6).length,1);
   assert.notDeepEqual(rows[2].spans,rows[10].spans);
-  const cropped = build([...pages.slice(0,10),bernatText.replace('Rows 13 and 15: repeat Row 1.','')],'12',{core});
+  const cropped = build([...pages.slice(0,10),yokeText.replace('Rows 13 and 15: repeat Row 1.','')],'12',{core});
   assert.equal(cropped.fixedRows,10);
 });
 
 test('고무뜨기 두 단을 시작 코수의 예시로 유지하고 고정 단수에서는 제외', () => {
-  const text = bernatText.replace('Yoke pattern stitch:', [
+  const text = yokeText.replace('Yoke pattern stitch:', [
     'Rib pattern stitch (back and sleeves):',
     'Row 1: K3 (1-5), * P3, K9, repeat from * ending P3, K3 (1-5).',
     'Row 2: P3 (1-5), * K3, P9, repeat from * ending K3, P3 (1-5).',
@@ -73,13 +73,14 @@ test('고무뜨기 두 단을 시작 코수의 예시로 유지하고 고정 단
   assert.equal(result.fixedRows,16);
 });
 
-test('검증한 책 파일에서만 인쇄 쪽을 PDF의 실제 이동 대상으로 연결', () => {
-  const book = [...Array(10).fill(''),bernatText,...Array(25).fill('')];
-  const named = build(book,'12',{core,title:'BernatBook35'});
-  assert.deepEqual(named.sections.at(-1).issues.map(item=>item.page),[11,19]);
-  const other = build(book,'12',{core,title:'Style extract'});
-  assert.deepEqual(other.sections.at(-1).issues.map(item=>item.page),[11]);
-  assert.match(other.sections.at(-1).issues[0].message,/인쇄된 17쪽/);
+test('임의의 파일명과 쪽 번호에서도 작업 구조를 읽고 인쇄 쪽을 추측하지 않음', () => {
+  const book = ['', '', yokeText + '\nContinued on page 17.'];
+  const label = 'Sample 02';
+  const result = build(book,'12',{core,title:label});
+  assert.equal(result.fixedRows,16);
+  assert.deepEqual(result.sections.at(-1).issues.map(item=>item.page),[3]);
+  assert.match(result.sections.at(-1).issues[0].message,/인쇄된 17쪽/);
+  assert.equal(identify(Array(36).fill(''),{title:label}),null);
 });
 
 function pixels(width,height,withGap) {
