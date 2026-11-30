@@ -53,6 +53,105 @@ test('쉼표로 다음 페이지에 이어지는 지시의 두 원문 쪽 유지
   assert.equal(model.fixedRows,2);
 });
 
+test('번호가 있는 단의 줄바꿈된 짧은 뜨기 지시를 합침', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nRow 1 (RS): K2\nP2\nRow 2 (WS): P4\nBind off all stitches.',
+  ], '공통','줄바꿈');
+  assert.equal(model.complete,true);
+  assert.deepEqual(model.sections[0].rows[1].cells,['purl','purl','knit','knit']);
+});
+
+test('번호 없는 성형 지시를 건너뛴 채 뒤의 단을 그리지 않음', () => {
+  for (const period of ['', '.']) {
+    const model = buildGeneric([
+      'Pattern\nCast on 4 stitches.\nRow 1 (RS): K4' + period + '\nK2, K2tog.\nRow 2 (WS): P4.\nBind off all stitches.',
+    ], '공통','성형 확인');
+    assert.equal(model.complete,false);
+    assert.deepEqual(model.sections[0].rows.map(row=>row.local),[0,1]);
+    assert.match(model.sections[0].issues[0].message,/서술 지시/);
+  }
+});
+
+test('읽지 못한 단에서 멈추고 뒤의 단에 별도 번호 오류를 붙이지 않음', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nRow 1 (RS): K4\nRow 2 (WS): P4,\nRow 3 (RS): K4',
+  ], '공통','미완성 단');
+  assert.deepEqual(model.sections[0].rows.map(row=>row.local),[0,1]);
+  assert.deepEqual(model.sections[0].issues,[
+    {page:1,message:'2단 · 쉼표 뒤에 이어지는 뜨기 지시를 확인해 주세요.'},
+  ]);
+});
+
+test('세 쪽에 걸친 한 단의 모든 원문 쪽 유지', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nRow 1 (RS): K1,', 'P1,', 'K2\nBind off all stitches.',
+  ], '공통','쪽 연결');
+  assert.equal(model.complete,true);
+  assert.deepEqual(model.sections[0].rows[1].pages,[1,2,3]);
+});
+
+test('once와 twice로 명시한 고정 단 반복을 펼침', () => {
+  for (const [word,count] of [['once more',4],['twice',6]]) {
+    const model = buildGeneric([
+      'Pattern\nCast on 4 stitches.\nRow 1 (RS): K4\nRow 2 (WS): P4',
+      'Repeat Rows 1–2 '+word+'.\nBind off all stitches.',
+    ], '공통','횟수 반복');
+    assert.equal(model.complete,true,word);
+    assert.equal(model.fixedRows,count,word);
+    assert.deepEqual(model.sections[0].rows.slice(3,-1).map(row=>row.pages[0]),Array(count-2).fill(2));
+  }
+});
+
+test('고정 반복을 지시 위치에서 펼치고 이어지는 단의 작업면을 추적', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nRow 1 (RS): K4\nRow 2 (WS): P4',
+    'Repeat Rows 1–2 twice.\nRow 7: K2\nP2\nNext Row: P4.\nBind off all stitches.',
+  ], '공통','반복 뒤 번호 단');
+  assert.equal(model.complete,true);
+  assert.equal(model.fixedRows,8);
+  assert.deepEqual(model.sections[0].rows.slice(1,-1).map(row=>[row.local,row.face,row.pages[0]]),[
+    [1,'RS',1],[2,'WS',1],[3,'RS',2],[4,'WS',2],[5,'RS',2],[6,'WS',2],[7,'RS',2],[8,'WS',2],
+  ]);
+  assert.deepEqual(model.sections[0].rows[7].cells,['purl','purl','knit','knit']);
+});
+
+test('고정 반복 범위가 불명확하면 다음 번호 단을 추측하지 않음', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nRow 1 (RS): K4\nRow 2 (WS): P4',
+    'Repeat Rows 1–3 twice.\nRow 9 (RS): K4\nBind off all stitches.',
+  ], '공통','범위 확인');
+  assert.equal(model.complete,false);
+  assert.deepEqual(model.sections[0].rows.map(row=>row.local),[0,1,2]);
+  assert.match(model.sections[0].issues[0].message,/반복할 단/);
+});
+
+test('평면 단과 원형 라운드의 반복 범위를 섞지 않음', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nRow 1 (RS): K4\nRow 2 (WS): P4\nRepeat rounds 1–2 twice.',
+  ], '공통','반복 범위 확인');
+  assert.deepEqual(model.sections[0].rows.map(row=>row.local),[0,1,2]);
+  assert.match(model.sections[0].issues[0].message,/반복할 단/);
+});
+
+test('코잡기와 원형 연결이 같은 줄인 경우 길이 반복의 원형 방향 유지', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches. Place a marker and join in the round, being careful not to twist stitches.\n' +
+    'Continue in stockinette until 4 inches.\nBind off all stitches.',
+  ], '공통','원형 연결');
+  assert.equal(model.complete,true);
+  assert.equal(model.sections[0].repeat.mode,'round');
+  assert.match(model.sections[0].notes[0],/시작점을 표시/);
+});
+
+test('원형 연결 뒤에 뜨는 지시가 붙으면 확인할 단으로 유지', () => {
+  const model = buildGeneric([
+    'Pattern\nCast on 4 stitches.\nJoin in the round and knit 2 rounds.\nRnd 1: K4\nBind off all stitches.',
+  ], '공통','원형 연결 확인');
+  assert.equal(model.complete,false);
+  assert.equal(model.fixedRows,0);
+  assert.match(model.sections[0].issues[0].message,/서술 지시/);
+});
+
 test('빈 PDF와 짧은 반복 푸터만 있는 PDF에서 가짜 단을 생성하지 않음', () => {
   for (const pages of [['',''],['scanner footer','scanner footer']]) {
     const model = buildGeneric(pages,'공통','스캔');

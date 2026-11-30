@@ -75,6 +75,11 @@ function extract(pages,size,selection=null){
  let piece=selection?'선택 구간':'본체';
  const rows=[];
  const pending=[];
+ let firstPendingAfter=null;
+ const addPending=message=>{
+  firstPendingAfter??=rows.length;
+  pending.push(message);
+ };
  const input=selection?pages.slice(0,selection.page):pages;
  input.forEach((page,i)=>{
   const selectedPage=!selection||i+1===selection.page;
@@ -121,7 +126,7 @@ function extract(pages,size,selection=null){
       continue;
      }
     }
-    if(relevant)pending.push((i+1)+'쪽 · 어느 단을 새 실로 반복할지 확인해 주세요.');
+    if(relevant)addPending((i+1)+'쪽 · 어느 단을 새 실로 반복할지 확인해 주세요.');
     continue;
    }
    const cast=line.match(castOnColor);
@@ -129,13 +134,13 @@ function extract(pages,size,selection=null){
    const match=line.match(writtenRow);
    const named=line.match(briocheRow);
    if(!match&&!named){
-    if(selectedPage&&j>=firstLine&&instructionStart.test(line))pending.push((i+1)+'쪽 '+line);
+    if(selectedPage&&j>=firstLine&&instructionStart.test(line))addPending((i+1)+'쪽 '+line);
     continue;
    }
    const previous=faces.get(piece);
    const brioche=named?briocheRound(named,previous):null;
    if(named&&!brioche){
-    if(selectedPage&&j>=firstLine)pending.push((i+1)+'쪽 · 브리오슈 준비 라운드부터의 순서를 확인해 주세요.');
+    if(selectedPage&&j>=firstLine)addPending((i+1)+'쪽 · 브리오슈 준비 라운드부터의 순서를 확인해 주세요.');
     continue;
    }
    const start=j;
@@ -168,15 +173,15 @@ function extract(pages,size,selection=null){
    if(!selectedPage||j<firstLine)continue;
    const prefix=(i+1)+'쪽 '+n+(round?'라운드':'단')+' · ';
    if(start<firstLine||j>lastLine){
-    pending.push(prefix+'줄바꿈된 지시를 처음부터 끝까지 선택해 주세요.');
+    addPending(prefix+'줄바꿈된 지시를 처음부터 끝까지 선택해 주세요.');
     continue;
    }
    if(!face){
-    pending.push(prefix+'첫 단의 겉면·안면을 확인해 주세요.');
+    addPending(prefix+'첫 단의 겉면·안면을 확인해 주세요.');
     continue;
    }
    if(incomplete){
-    pending.push(prefix+'쉼표 뒤에 이어지는 뜨기 지시를 확인해 주세요.');
+    addPending(prefix+'쉼표 뒤에 이어지는 뜨기 지시를 확인해 주세요.');
     continue;
    }
    const fields=[piece,i+1,n,face,ops];
@@ -184,7 +189,7 @@ function extract(pages,size,selection=null){
    rows.push(fields.join(' | '));
   }
  });
- return {rows:rows.join('\n'),pending};
+ return {rows:rows.join('\n'),pending,firstPendingAfter};
 }
 const shaping = {
  M1L: ['RS', 'm1lk', 0, 1],

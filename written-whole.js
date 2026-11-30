@@ -5,17 +5,20 @@ const browser = typeof module !== 'object' || !module.exports;
 const core = browser ? window.WrittenChart : require('./chart-core.js');
 const rowLine = /^(?:(?:row|round|rnd)\s*\d+|\d+\s*(?:라운드|단))\s*(?:[(（:：]|(?:RS|WS|겉면|안면)\s*[:：])|^(?:rows|rounds|rnds)\s*\d+\s+(?:and|&)\s+\d+/i;
 const namedRow = /^(set[- ]?up|next)\s+(row|round|rnd)\s*(\([^)]*\))?\s*:\s*(.+)$/i;
-const extraRows = /^repeat\s+(rows?|rounds?|rnds?)\s*(\d+)(?:\s*(?:-|through|to)\s*(\d+))?\s+(\w+(?:-\w+)?)(?:\s+more)?\s+times?\.?$/i;
+const extraRows = /^repeat\s+(rows?|rounds?|rnds?)\s*(\d+)(?:\s*(?:-|through|to)\s*(\d+))?\s+(?:(once|twice)(?:\s+more)?|(\w+(?:-\w+)?)(?:\s+more)?\s+times?)\.?$/i;
 const extraRowsKo = /^(\d+)(?:\s*[-~]\s*(\d+))?\s*단(?:을|를)?\s*(\d+)\s*(?:번|회)\s*(?:더\s*)?반복(?:합니다|해요|하세요|해\s*줍니다)?[.。]?$/;
 const sectionTitle = /^(?:(?:working|work|shape|shaping|join|knit)\s+(?:the\s+)?)?(?:(?:left|right|upper|lower)\s+)?(?:back(?:\s+yoke)?|front(?:\s+yoke)?|yoke|body|sleeves?|shoulders?|shoulder shaping|neckline|neck(?:band| opening| shaping| edge)?|collar|cuffs?|hem|edging|brim|crown(?:\s+(?:shaping|decreases?))?|ribbing|assembly|finishing|seaming|cast on|bind off)(?:\s*(?::|\([^)]*\)))?$/i;
 const koreanSection = /^(?:(?:오른쪽|왼쪽|우측|좌측|앞|뒤)\s*)?(?:어깨|몸통|뒤판|앞판|소매|소맷단|밑단|목둘레|목단|목밴드|넥밴드|넥라인|요크|고무단|마무리)(?:\s*(?:뜨기|고무단|성형))?\s*[:：]?$/;
 const startDirection = /^(?:pattern(?: instructions)?|directions|instructions|뜨는 법|뜨는 순서|도안 설명|만드는 법)\s*[:：]?$/i;
 const dedicatedSize = /^(?:size|사이즈)\s*[:：]?\s*(\d+(?:XS|XL)?|X*[SML]|OS)\s*:?$/i;
-const knittingSignal = /^(?:(?:with|using)\b.{0,95}\b)?(?:cast on|(?:pick up and knit)|bind off|(?:knit|purl)(?:\s|\d)|work\b|repeat\b|continue\b|join\b|(?:place|remove|slip)\s+|\*\s*(?:knit|purl|k\d|p\d)|(?:row|round|rnd)s?\b|(?:decrease|increase|short[ -]row|brioche|rib|cable|stockinette)\b|(?:k|p)\d+\b)|^(?:\d+\s*(?:단|라운드)|겉뜨기|안뜨기|반복|코를?\s*(?:잡|주|막)|되돌아|경사뜨기|늘림|줄임)/i;
+const knittingSignal = /^(?:(?:with|using)\b.{0,95}\b)?(?:cast on|(?:pick up and knit)|bind off|(?:knit|purl)(?:\s|\d)|work\b|repeat\b|continue\b|join\b|(?:place|remove|slip|pm)\s+|\*\s*(?:knit|purl|k\d|p\d)|(?:row|round|rnd)s?\b|(?:decrease|increase|short[ -]row|brioche|rib|cable|stockinette)\b|(?:k|p)\d+\b)|^(?:\d+\s*(?:단|라운드)|겉뜨기|안뜨기|반복|코를?\s*(?:잡|주|막)|되돌아|경사뜨기|늘림|줄임)/i;
 const conditionalWork = /^(?:at the same time|every\b|on every\b|when\b).{0,180}\b(?:knit|purl|decrease|increase|bind off|pick up|repeat)\b|^(?:동시에|매\s*\d+단|다음 단).{0,120}(?:뜨기|줄임|늘림|코막음)/i;
 const meaningfulContext = /\b(?:stitch(?:es)?|yarns?|knit|purl|rounds?|rows?|rib|turn|marker|across|cast|sew|bind|stockinette|ends?|block)\b|코|단|뜨기|라운드|반복/i;
+const compactContinuation = /^(?:[KP]\d+|[겉안]\s*\d+)(?:\s*[,，]\s*(?:[KP]\d+|[겉안]\s*\d+))*[,，.。]?$/i;
+const compactWork = /^(?:[KP]\s*\d+(?:TOG|TBL)?|KFB|PFB|KTBL|M1[LR]P?|SSK|SKP|CDD|S2KP|YO|SL1YO|BR[KP]1?|C\d+[FB])\b/i;
 const exactStart = /^(?:(?:with|using|on|loosely)\b.{0,150}?[, ]\s*)?(cast on|pick up and knit)\s+(\d+(?:\s*\(\s*\d+(?:\s*,\s*\d+)*\s*\))?)\s*(?:stitches?|sts?)\b/i;
 const exactStartKo = /^(?:(?:일반\s*)?코잡기로\s*)?(\d+(?:\s*\(\s*\d+(?:\s*,\s*\d+)*\s*\))?)\s*코(?:를|을)?\s*(잡습니다|만듭니다|잡아요|잡으세요|줍습니다|주워요|주워\s*뜹니다|줍고\s*뜹니다)\s*[.。]?$/;
+const roundJoin = /^(?:(?:place\s+(?:(?:a|the)\s+)?(?:beginning-of-round\s+|round\s+)?marker|pm)\s*[,;.]?\s+(?:and\s+|then\s+)?)?join(?:\s+to\s+work)?\s+in\s+(?:the\s+)?round(?:,\s*(?:taking care|being careful)\s+not\s+to\s+twist(?:\s+(?:the\s+)?stitches)?)?[.!]?$/i;
 const exactEnd = /^(?:with\s+[^,]+,\s*)?(?:bind off|cast off)\s+(?:all\s+)?(?:the\s+)?(?:remaining\s+)?(?:stitches|sts)(?:\s+(?:loosely|knitwise|purlwise|in pattern))*[.!]?$/i;
 const exactEndKo = /^(?:남은\s*)?(?:모든|전체|남은)\s*코(?:를|는)?\s*(?:모두\s*)?(?:코막음합니다|코막음해요|막습니다|막아요)[.。]?$/;
 const stockinette = /^(?:work|continue)(?:\s+working)?\s+(?:in\s+)?(?:stockinette(?:\s+stitch)?|stocking stitch)\b|^메리야스\s*(?:뜨기)?(?:로|를)/i;
@@ -109,9 +112,16 @@ function readCast(text) {
 
 function readRepeat(text) {
   const english = text.match(extraRows);
-  if (english) return english;
+  if (english) {
+    const [, unit, first, last = first, shortCount, rawCount] = english;
+    const quantity = shortCount ? (shortCount.toLowerCase() === 'once' ? 1 : 2)
+      : /^\d+$/.test(rawCount) ? Number(rawCount) : words.indexOf(rawCount.toLowerCase());
+    return {first: Number(first), last: Number(last), quantity, round: !/^row/i.test(unit)};
+  }
   const korean = text.match(extraRowsKo);
-  return korean ? [korean[0],'row',...korean.slice(1)] : null;
+  if (!korean) return null;
+  const [, first, last = first, quantity] = korean;
+  return {first: Number(first), last: Number(last), quantity: Number(quantity)};
 }
 
 function issue(page, message) {
@@ -132,6 +142,45 @@ function pageLines(entries, pageCount) {
   return buckets.map(lines => lines.join('\n'));
 }
 
+function repeatEntries(rows, event) {
+  const {first, last, quantity, round, page} = event;
+  const parsed = rows ? rows.split('\n').map(line => line.split('|').map(field => field.trim())) : [];
+  const length = last - first + 1;
+  const interval = parsed.slice(-length);
+  const isRound = interval.at(-1)?.[3] === 'RND';
+  if (!(length > 0 && interval.length === length && quantity > 0 && quantity <= 500
+      && parsed.length + quantity * length <= 2000 && (round === undefined || round === isRound)
+      && interval.every((row, index) => row.length === 5 && Number(row[2]) === first + index && (row[3] === 'RND') === isRound)
+      && (isRound || interval[0][3] !== interval.at(-1)[3]))) return null;
+  const expanded = [];
+  let number = last;
+  for (let pass = 0; pass < quantity; pass++) {
+    for (const [, , , face, instruction] of interval) {
+      number++;
+      const label = isRound ? 'Rnd ' + number : 'Row ' + number + ' (' + face + ')';
+      expanded.push({page, text: label + ': ' + instruction});
+    }
+  }
+  return expanded;
+}
+
+function expandRepeats(entries, repeatLines, extract) {
+  if (!repeatLines.length) return {entries};
+  const expanded = [];
+  let next = 0;
+  for (const event of repeatLines) {
+    while (next < entries.length && entries[next].order < event.order) expanded.push(entries[next++]);
+    const prefix = extract(expanded);
+    if (prefix.pending.length) return {entries: expanded};
+    const repeated = repeatEntries(prefix.rows, event);
+    if (!repeated) {
+      return {entries: expanded, problem: issue(event.page, '반복할 단의 범위·횟수 또는 다음 작업면을 확인해 주세요.')};
+    }
+    expanded.push(...repeated);
+  }
+  return {entries: [...expanded,...entries.slice(next)]};
+}
+
 function draftRows(entries, pageCount, starting, repeatLines, shortRowMethod, {sizes, size}) {
   const joined = [];
   for (const entry of entries) {
@@ -139,63 +188,35 @@ function draftRows(entries, pageCount, starting, repeatLines, shortRowMethod, {s
     const previous = joined.at(-1);
     if (previous && previous.page !== entry.page && /[,，]$/.test(previous.text) && !rowLine.test(entry.text)) {
       previous.text += ' ' + normalized.text;
-      previous.continuedOn = entry.page;
+      previous.continuedOn ??= [];
+      if (previous.continuedOn.at(-1) !== entry.page) previous.continuedOn.push(entry.page);
     } else joined.push(normalized);
   }
-  const input = pageLines(joined, pageCount);
-  const extracted = core.extract(input, '공통');
+  const extract = input => core.extract(pageLines(input, pageCount), '공통');
+  const expanded = expandRepeats(joined, repeatLines, extract);
+  const extracted = extract(expanded.entries);
   const issues = extracted.pending.map(message => issue(Number(/^\d+/.exec(message)?.[0]) || entries[0].page,
     message.replace(/^\d+쪽\s*/, '')));
+  if (expanded.problem) issues.push(expanded.problem);
   if (!extracted.rows) {
     return {rows: [], issues: issues.length ? issues : [issue(entries[0].page, '단의 시작 번호와 겉면·안면 또는 원형 표기를 확인해 주세요.')]};
   }
-  const lines = extracted.rows.split('\n');
-  for (const event of repeatLines) {
-    const [, , first, last = first, rawCount] = event.match;
-    const quantity = /^\d+$/.test(rawCount) ? Number(rawCount) : words.indexOf(rawCount.toLowerCase());
-    const parsed = lines.map(line => line.split('|').map(field => field.trim()));
-    const from = Number(first);
-    const to = Number(last);
-    const interval = parsed.filter(row => Number(row[2]) >= from && Number(row[2]) <= to);
-    const anchor = parsed.at(-1);
-    if (!(quantity > 0 && quantity <= 500 && to >= from && interval.length === to - from + 1
-        && lines.length + quantity * interval.length <= 2000
-        && Number(anchor[2]) === to && interval.every((row, index) => Number(row[2]) === from + index)
-        && (anchor[3] === 'RND' || interval[0][3] !== anchor[3]) && entries.at(-1).order < event.order)) {
-      issues.push(issue(event.page, '반복할 단의 범위·횟수 또는 다음 작업면을 확인해 주세요.'));
-      continue;
-    }
-    let number = Number(anchor[2]);
-    for (let i = 0; i < quantity; i++) {
-      for (const [name, , , face, instruction, notation] of interval) {
-        lines.push([name, event.page, ++number, face, instruction, ...(notation ? [notation] : [])].join(' | '));
-      }
-    }
-  }
-  const firstPending = issues[0];
-  let usable = lines;
-  if (firstPending) {
-    const number = /^(\d+)\s*(?:단|라운드)\b/.exec(firstPending.message)?.[1];
-    usable = lines.filter(line => {
-      const [, page, row] = line.split('|').map(value => Number(value.trim()));
-      return page < firstPending.page || (page === firstPending.page && (!number || row < Number(number)));
-    });
-  }
-  if (!usable.length) return {rows: [], issues};
+  const lines = extracted.rows.split('\n').slice(0, extracted.firstPendingAfter ?? undefined);
+  if (!lines.length) return {rows: [], issues};
   const sourcePages = new Map(joined.filter(entry => entry.continuedOn).map(entry => [
     entry.page + ':' + normalizeNumberedRow(entry.text)?.number, entry.continuedOn,
   ]));
   const draft = values => core.draft({size, rows: values.join('\n'), pageCount, startStitches: starting, shortRowMethod})
     .pieces.flatMap(piece => piece.rows.map(row => {
-      const extraPage = sourcePages.get(row.pages[0] + ':' + row.local);
-      return extraPage ? {...row,pages:[...row.pages,extraPage]} : row;
+      const extraPages = sourcePages.get(row.pages[0] + ':' + row.local);
+      return extraPages ? {...row,pages:[...row.pages,...extraPages]} : row;
     }));
   try {
-    return {rows: draft(usable), issues};
+    return {rows: draft(lines), issues};
   } catch (error) {
-    const failed = usable[error.inputLine ?? 0]?.split('|');
-    issues.push(issue(Number(failed?.[1]) || entries[0].page, error.message.replace(/^\d+쪽\s*/, '')));
-    const prefix = usable.slice(0, error.inputLine ?? 0);
+    const failed = lines[error.inputLine ?? 0]?.split('|');
+    issues.unshift(issue(Number(failed?.[1]) || entries[0].page, error.message.replace(/^\d+쪽\s*/, '')));
+    const prefix = lines.slice(0, error.inputLine ?? 0);
     return {rows: prefix.length ? draft(prefix) : [], issues};
   }
 }
@@ -266,6 +287,12 @@ function compileSection(block, pageCount, sizes, size, shortRowMethod) {
     initialize();
   }
 
+  function joinRound(page, text) {
+    round = true;
+    part.pages.push(page);
+    part.notes.push(/^join\b/i.test(text) ? '원형으로 연결합니다.' : '시작점을 표시하고 원형으로 연결합니다.');
+  }
+
   for (const [order, record] of block.records.entries()) {
     const text = chooseNumbers(record.text, sizes, size);
     const cast = (!rowLine.test(text) && !namedRow.test(text)) ? readCast(text) : null;
@@ -279,23 +306,26 @@ function compileSection(block, pageCount, sizes, size, shortRowMethod) {
       width = start = count;
       part.rows.push(landmark(record.page, cast.pickup ? 'document-pick-up' : 'document-cast-on', count,
         cast.pickup ? '코줍기' : '코잡기',{yarn:cast.yarn}));
-      if (/(?:\b(?:also|then|and|followed by)|[,;])\s*(?:join|place|turn|make|knit|purl|work|increase|decrease|bind|cast|repeat)\b|[.!]\s+\w/i.test(cast.tail)) {
+      const tail = cast.tail.replace(/^[,;.!\s]*(?:(?:and|then|followed by)\s+)?/i, '').trim();
+      if (roundJoin.test(tail)) joinRound(record.page, tail);
+      else if (/(?:\b(?:also|then|and|followed by)|[,;])\s*(?:join|place|pm|turn|make|knit|purl|work|increase|decrease|bind|cast|repeat)\b|[.!]\s+\w/i.test(cast.tail)) {
         part.issues.push(issue(record.page,'코를 만든 뒤 같은 줄에 이어지는 지시를 확인해 주세요.'));
         width = null;
         blocked = true;
       }
       continue;
     }
-    const joining = /^(?:place|pm)\b.*\bmarker\b.*\bjoin\b.*\bround\b|^join\b.*\bround\b/i.test(text);
-    if (joining) {
-      round = true;
-      part.pages.push(record.page);
-      part.notes.push('시작점을 표시하고 원형으로 연결합니다.');
+    if (roundJoin.test(text)) {
+      joinRound(record.page, text);
       continue;
     }
     const recurrence = readRepeat(text);
     if (recurrence && entries.length) {
-      repeatLines.push({...record, order, match: recurrence});
+      repeatLines.push({...record, order, ...recurrence});
+      if (previous?.number === recurrence.last && recurrence.first <= recurrence.last
+        && recurrence.quantity > 0 && recurrence.quantity <= 500) {
+        previous = {...previous, number: recurrence.last + recurrence.quantity * (recurrence.last - recurrence.first + 1)};
+      }
       continue;
     }
     if (roundStockinette.test(text) || stockinette.test(text)) {
@@ -356,13 +386,17 @@ function compileSection(block, pageCount, sizes, size, shortRowMethod) {
       part.pages.push(record.page);
       continue;
     }
-    if ((!knittingSignal.test(text) || !meaningfulContext.test(text)) && !conditionalWork.test(text)) {
-      if (entries.length && !repeatLines.length && /[,，]$/.test(entries.at(-1).text) && /^(?:[KP]\d|[*,(]|M1|SM|PM|tog|repeat from)/i.test(text)) {
-        entries.push({...record, order, text});
-      }
+    const preceding = entries.at(-1);
+    const canContinue = preceding && preceding.order > (repeatLines.at(-1)?.order ?? -1);
+    const wrappedCompact = canContinue && preceding.order === order - 1 && preceding.page === record.page
+      && !/[.!?。;:：]$/.test(preceding.text) && compactContinuation.test(text);
+    const afterComma = canContinue && /[,，]$/.test(preceding.text) && /^(?:[KP]\d|[*,(]|M1|SM|PM|tog|repeat from)/i.test(text);
+    if (wrappedCompact || afterComma) {
+      entries.push({...record, order, text});
       continue;
     }
-    if (entries.length && !repeatLines.length && (/[,，]$/.test(entries.at(-1).text) || /^repeat from\b/i.test(text))
+    if ((!knittingSignal.test(text) || !meaningfulContext.test(text)) && !conditionalWork.test(text) && !compactWork.test(text)) continue;
+    if (canContinue && (/[,，]$/.test(preceding.text) || /^repeat from\b/i.test(text))
        && /^repeat from\s*\*|^(?:knit|purl)\b.*[,.;]/i.test(text)) {
       entries.push({...record, order, text});
       continue;
