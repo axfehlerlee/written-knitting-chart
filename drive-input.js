@@ -133,8 +133,22 @@ async function downloadPdf(picked, token, signal) {
   const response = await fetch(url, {
     headers, signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer',
   });
-  if (response.status === 401 || response.status === 403 || response.status === 404) {
-    throw new DriveError('선택한 PDF를 가져올 권한이 없어요. 파일을 다운로드할 수 있는 Google 계정으로 다시 선택하세요.');
+  if (response.status === 401) {
+    throw new DriveError('Google Drive 연결이 만료됐어요. Drive에서 PDF 열기를 다시 눌러 주세요.');
+  }
+  if (response.status === 429) {
+    throw new DriveError('Google Drive 요청이 너무 많아요. 잠시 뒤 다시 시도하세요.');
+  }
+  if (response.status === 403) {
+    const details = (await response.json().catch(() => null))?.error?.errors;
+    if (Array.isArray(details) && details.some(detail =>
+      ['rateLimitExceeded', 'userRateLimitExceeded', 'downloadQuotaExceeded'].includes(detail?.reason))) {
+      throw new DriveError('Google Drive에서 가져오기 한도에 도달했어요. 잠시 뒤 다시 시도하세요.');
+    }
+    throw new DriveError('선택한 PDF를 가져올 수 없어요. Google Drive에서 해당 파일의 다운로드 권한을 확인해 주세요.');
+  }
+  if (response.status === 404) {
+    throw new DriveError('선택한 PDF를 찾을 수 없어요. 파일이 남아 있는지와 현재 Google 계정의 읽기 권한을 확인해 주세요.');
   }
   if (!response.ok) throw new DriveError('Google Drive에서 PDF를 가져오지 못했어요. 다시 시도하세요.');
   const blob = await response.blob();

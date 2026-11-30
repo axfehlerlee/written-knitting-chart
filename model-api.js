@@ -14,6 +14,9 @@
     model.trim() === model && !/[\u0000-\u001f\u007f]/.test(model);
   const geminiName = name => typeof name === 'string' ? name.replace(/^models\//, '') : '';
   const isGeminiModel = name => /^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$/.test(name);
+  const cutOff = '모델이 출력 한도에 도달해 답변이 끊겼어요. 도안을 더 짧은 구간으로 나눠 요청해 주세요.';
+  const blocked = '모델이 이 요청에 답변을 제공하지 않았어요. 원문을 직접 확인해 주세요.';
+  const unfinished = '모델이 답변을 끝까지 생성하지 못했어요. 입력을 확인하고 다시 요청해 주세요.';
 
   function connection({ provider, baseURL = '', apiKey = '' } = {}) {
     if (!Object.hasOwn(providers, provider)) throw Error('API 제공 형식을 선택해 주세요.');
@@ -128,15 +131,32 @@
     if (provider === 'chat') {
       const messages = system ? [{ role: 'system', content: system }, user] : [user];
       const data = await post('/chat/completions', { model, messages });
-      const message = asArray(data?.choices)[0]?.message;
+      const { message, finish_reason: finish } = asArray(data?.choices)[0] ?? {};
+      if (finish === 'length') throw Error(cutOff);
+      if (finish === 'content_filter' || message?.refusal) throw Error(blocked);
+      if (finish === 'tool_calls' || finish === 'function_call') throw Error(unfinished);
       answer = typeof message?.content === 'string' ? message.content : readTextParts(message?.content, 'text').join('');
-      if (!answer && typeof message?.refusal === 'string') answer = message.refusal;
     } else if (provider === 'responses') {
       const data = await post('/responses', { model, input: prompt, ...(system && { instructions: system }), store: false });
-      answer = typeof data?.output_text === 'string' ? data.output_text : asArray(data?.output)
-        .filter(item => item?.type === 'message').flatMap(item => readTextParts(item.content, 'output_text')).join('');
+      const messages = asArray(data?.output).filter(item => item?.type === 'message');
+      const reason = data?.incomplete_details?.reason;
+      if (reason === 'max_output_tokens') throw Error(cutOff);
+      if (reason === 'content_filter' || messages.some(item => asArray(item.content).some(part => part?.type === 'refusal'))) {
+        throw Error(blocked);
+      }
+      if (data?.status === 'cancelled') throw Error('모델 서비스에서 응답이 취소됐어요. 다시 요청해 주세요.');
+      if (data?.status === 'failed') throw Error(httpError(data.error?.code === 'rate_limit_exceeded' ? 429 : 500));
+      if (['incomplete', 'in_progress', 'queued'].includes(data?.status)
+          || messages.some(item => item.status === 'incomplete' || item.status === 'in_progress')) {
+        throw Error(unfinished);
+      }
+      answer = typeof data?.output_text === 'string' ? data.output_text
+        : messages.flatMap(item => readTextParts(item.content, 'output_text')).join('');
     } else if (provider === 'anthropic') {
       const data = await post('/messages', { model, messages: [user], ...(system && { system }), max_tokens: 4096 });
+      if (data?.stop_reason === 'max_tokens' || data?.stop_reason === 'model_context_window_exceeded') throw Error(cutOff);
+      if (data?.stop_reason === 'refusal') throw Error(blocked);
+      if (data?.stop_reason === 'pause_turn' || data?.stop_reason === 'tool_use') throw Error(unfinished);
       answer = readTextParts(data?.content, 'text').join('');
     } else {
       const name = geminiName(model);
@@ -144,7 +164,12 @@
       const contents = [{ role: 'user', parts: [{ text: prompt }] }];
       const systemInstruction = system ? { parts: [{ text: system }] } : undefined;
       const data = await post('/models/' + name + ':generateContent', { contents, systemInstruction });
-      const content = asArray(data?.candidates)[0]?.content;
+      const { content, finishReason: finish } = asArray(data?.candidates)[0] ?? {};
+      const reason = data?.promptFeedback?.blockReason;
+      if (finish === 'MAX_TOKENS') throw Error(cutOff);
+      if ((reason && reason !== 'BLOCK_REASON_UNSPECIFIED') || ['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT',
+        'SPII', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT', 'IMAGE_RECITATION'].includes(finish)) throw Error(blocked);
+      if (finish && finish !== 'STOP' && finish !== 'FINISH_REASON_UNSPECIFIED') throw Error(unfinished);
       answer = asArray(content?.parts).filter(part => !part?.thought && typeof part?.text === 'string')
         .map(part => part.text).join('');
     }

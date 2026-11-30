@@ -76,10 +76,17 @@
     renderModelChoices();
   }
 
+  function markPreviousResult() {
+    if (!resultPanel.hidden && !resultOrigin.textContent.startsWith('이전 답변')) {
+      resultOrigin.prepend('이전 답변 · ');
+    }
+  }
+
   function clearConnection() {
     stop();
     key.value = '';
     clearModels();
+    markPreviousResult();
   }
 
   function configureProvider() {
@@ -143,19 +150,23 @@
   key.addEventListener('input',()=>{
     stop();
     clearModels();
+    markPreviousResult();
   });
   search.addEventListener('input',renderModelChoices);
   choice.addEventListener('change',()=>{
     stop();
     model.value = choice.value;
     renderModelChoices();
+    markPreviousResult();
   });
   model.addEventListener('input',()=>{
     stop();
     renderModelChoices();
+    markPreviousResult();
   });
   input.addEventListener('input',()=>{
     if (request) stop();
+    markPreviousResult();
   });
   cancel.addEventListener('click',()=>stop('요청을 취소했어요.'));
 
@@ -201,6 +212,7 @@
       return;
     }
     run('모델이 단별 지시를 정리하는 중…',async (connection, signal)=>{
+      markPreviousResult();
       const modelName = model.value.trim();
       const answer = await api.send(connection,{model:modelName,prompt,system,signal});
       return ()=>{

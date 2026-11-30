@@ -101,7 +101,7 @@ test('Gemini 보호된 키 전달과 텍스트 생성 모델 선택', async () =
     { name: 'models/text-test', supportedGenerationMethods: ['generateContent'] },
     { name: 'models/embed-only', supportedGenerationMethods: ['embedContent'] },
   ], nextPageToken: 'next + page' }, { models: [{ name: 'models/text-test-2' }] },
-  { candidates: [{ content: { parts: [{ text: '제외', thought: true }, { text: '응답' }] } }] });
+  { candidates: [{ finishReason: 'FINISH_REASON_UNSPECIFIED', content: { parts: [{ text: '제외', thought: true }, { text: '응답' }] } }] });
   assert.deepEqual(await listModels(handle, mock), ['text-test', 'text-test-2']);
   assert.equal(await send(handle, { ...mock, model: 'models/text-test', system, prompt }), '응답');
   assert.equal(mock.calls[0].url, 'https://generativelanguage.googleapis.com/v1beta/models');
@@ -112,6 +112,46 @@ test('Gemini 보호된 키 전달과 텍스트 생성 모델 선택', async () =
     contents: [{ role: 'user', parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: system }] },
   });
   await assert.rejects(send(handle, { ...mock, model: '../bad', prompt }), /모델 이름/);
+});
+
+test('출력 한도에 걸린 네 가지 형식의 부분 답변 차단', async () => {
+  const partial = 'Row 1 (RS): K4';
+  const replies = {
+    chat: { choices: [{ finish_reason: 'length', message: { content: partial } }] },
+    responses: { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, output_text: partial },
+    anthropic: { stop_reason: 'max_tokens', content: [{ type: 'text', text: partial }] },
+    gemini: { candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: partial }] } }] },
+  };
+  for (const [provider, reply] of Object.entries(replies)) {
+    const handle = connection({ provider, apiKey: fakeKey });
+    await assert.rejects(send(handle, { ...mockFetch(reply), model: 'synthetic', prompt }), /답변이 끊겼어요/);
+  }
+});
+
+test('거절과 완료되지 않은 응답의 본문을 차트에 전달하지 않음', async () => {
+  const partial = 'Row 1 (RS): K4';
+  const refusals = {
+    chat: { choices: [{ finish_reason: 'stop', message: { content: partial, refusal: '거절' } }] },
+    responses: { status: 'completed', output: [{ type: 'message', content: [
+      { type: 'output_text', text: partial }, { type: 'refusal', refusal: '거절' },
+    ] }] },
+    anthropic: { stop_reason: 'refusal', content: [{ type: 'text', text: partial }] },
+    gemini: { promptFeedback: { blockReason: 'SAFETY' } },
+  };
+  for (const [provider, reply] of Object.entries(refusals)) {
+    const handle = connection({ provider, apiKey: fakeKey });
+    await assert.rejects(send(handle, { ...mockFetch(reply), model: 'synthetic', prompt }), /답변을 제공하지 않았어요/);
+  }
+  const responses = connection({ provider: 'responses', apiKey: fakeKey });
+  const interrupted = mockFetch({ status: 'in_progress', output_text: partial }, { status: 'completed', output: [
+    { type: 'message', status: 'incomplete', content: [{ type: 'output_text', text: partial }] },
+  ] });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await assert.rejects(send(responses, { ...interrupted, model: 'synthetic', prompt }), /끝까지 생성하지/);
+  }
+  const quota = mockFetch({ status: 'failed', error: { code: 'rate_limit_exceeded', message: fakeKey } });
+  await assert.rejects(send(responses, { ...quota, model: 'synthetic', prompt }), error =>
+    /사용 한도/.test(error.message) && !error.message.includes(fakeKey));
 });
 
 test('네트워크·인증·리디렉션 오류의 응답 본문 미노출과 취소 요청', async () => {

@@ -55,8 +55,11 @@
   const callbackUrl = new URL(location.href);
   const callbackHash = new URLSearchParams(callbackUrl.hash.slice(1));
   const callbackCode = callbackUrl.searchParams.has('code');
-  const callbackError = [callbackUrl.searchParams, callbackHash].some(params =>
+  const callbackParams = [callbackUrl.searchParams, callbackHash];
+  const callbackError = callbackParams.some(params =>
     params.has('error') || params.has('error_code') || params.has('error_description'));
+  const callbackErrorCode = callbackParams.map(params => params.get('error_code')).find(Boolean)
+    || callbackParams.map(params => params.get('error')).find(Boolean);
 
   let auth = null;
   let loading = null;
@@ -142,11 +145,21 @@
   }
 
   function clearCallback() {
-    const keys = ['code', 'error', 'error_code', 'error_description'];
+    const keys = ['code', 'sb_flow_id', 'error', 'error_code', 'error_description'];
     const url = new URL(location.href);
     for (const key of keys) url.searchParams.delete(key);
     if (keys.some(key => callbackHash.has(key))) url.hash = '';
     if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+
+  function tellCallbackFailure(code) {
+    if (code === 'access_denied') {
+      tell('로그인을 취소했어요. 다시 시작하려면 로그인 방법을 선택해 주세요.');
+    } else if (Object.hasOwn(errorMessages, code)) {
+      tell(errorMessages[code], true);
+    } else {
+      tell('로그인이나 확인 링크를 완료하지 못했어요. 같은 브라우저에서 다시 시작해 주세요.', true);
+    }
   }
 
   function connect() {
@@ -156,7 +169,8 @@
         auth:{flowType:'pkce', persistSession:true, autoRefreshToken:true},
       }).auth;
       auth.onAuthStateChange(syncAccount);
-      const {data} = await auth.getSession();
+      const callbackFailure = callbackCode ? (await auth.initialize()).error : null;
+      const {data, error:sessionError} = await auth.getSession();
       if (!recovering) user = data?.session?.user || null;
       render();
       if (recovering) return;
@@ -164,11 +178,13 @@
         const exchangeFailed = new URL(location.href).searchParams.has('code');
         clearCallback();
         showDialog();
-        tell(callbackError || exchangeFailed || !user
-          ? '로그인이나 확인 링크를 완료하지 못했어요. 링크를 요청한 브라우저에서 다시 시도해 주세요.'
-          : '로그인했어요.', callbackError || exchangeFailed || !user);
+        if (callbackError || callbackFailure || exchangeFailed || sessionError || !user) {
+          tellCallbackFailure(callbackErrorCode || callbackFailure?.code || sessionError?.code);
+        } else {
+          tell('로그인했어요.');
+        }
       } else if (dialog.open && !busy) {
-        tell();
+        tell(sessionError ? '이전 로그인을 확인하지 못했어요. 다시 로그인해 주세요.' : '', Boolean(sessionError));
       }
     }).catch(() => {
       auth = null;
