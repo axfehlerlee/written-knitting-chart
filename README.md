@@ -23,7 +23,7 @@ PDF와 편집 중인 원문은 브라우저 메모리에서 처리됩니다. **�
 
 ## 계정과 Google Drive
 
-**로그인**에서 이메일 회원가입, 확인 메일, 로그인과 비밀번호 재설정을 할 수 있습니다. 가입과 재설정 링크는 요청한 브라우저에서 열어 주세요. 연결된 환경에서는 Google과 Apple 계정으로도 로그인할 수 있습니다. 계정 없이 PDF를 열고 차트를 그릴 수도 있습니다.
+**로그인**에서 이메일 또는 Google 계정으로 로그인할 수 있습니다. 이메일 회원가입과 비밀번호 재설정은 메일 발송이 연결된 환경에서 이용할 수 있으며, 받은 링크는 요청한 브라우저에서 열어 주세요. 계정 없이 PDF를 열고 차트를 그릴 수도 있습니다.
 
 **Drive에서 PDF 열기**를 누르고 Google 계정과 PDF를 선택하세요. Drive 파일 선택 권한은 앱 로그인과 별개입니다. 선택한 PDF를 Drive에서 브라우저로 가져와 기기의 PDF와 같은 방식으로 처리합니다.
 
@@ -32,7 +32,7 @@ PDF와 편집 중인 원문은 브라우저 메모리에서 처리됩니다. **�
 [service-config.js](service-config.js)의 빈 값은 각 서비스에서 발급한 공개 식별자로 채웁니다.
 
 - **이메일** · 전용 Supabase 프로젝트에서 이메일 로그인과 가입 확인을 켭니다. `auth.url`에는 프로젝트 URL을, `auth.publishableKey`에는 `sb_publishable_` 키를 넣습니다. Auth URL 설정에서 사이트 주소와 메일·로그인 복귀 주소로 `https://axfehlerlee.github.io/written-knitting-chart/`를 등록합니다. 로컬에서도 확인하려면 사용하는 정확한 로컬 주소를 추가합니다. 확인과 재설정 메일을 일반 사용자에게 보내려면 프로젝트의 SMTP 설정을 완료한 뒤 `emailDeliveryEnabled`를 켭니다. [이메일 로그인 설정](https://supabase.com/docs/guides/auth/passwords) · [복귀 주소 설정](https://supabase.com/docs/guides/auth/redirect-urls)
-- **Google·Apple 로그인** · Supabase Auth 연결 화면에서 사용할 제공자를 각각 설정하고, 해당 제공자 콘솔에 Supabase가 표시하는 HTTPS 콜백을 등록합니다. 해당 설정을 마친 뒤 `googleEnabled`와 `appleEnabled`를 각각 켭니다. Apple 웹 로그인에는 Apple Developer의 Services ID와 연결된 기본 App ID가 필요합니다. 공개 설정 파일에는 OAuth 클라이언트 비밀값이나 Apple 개인 키를 넣지 않습니다. [Google 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Apple 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
+- **Google 로그인** · Supabase Auth에서 Google 제공자를 설정하고, Google Cloud 콘솔에 Supabase가 표시하는 HTTPS 콜백을 등록합니다. 연결을 마친 뒤 `googleEnabled`를 켭니다. OAuth 클라이언트 비밀값은 Supabase Auth에 입력합니다. [Google 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 - **Google Drive** · 같은 Google Cloud 프로젝트에서 Google Picker API와 Drive API를 사용 설정합니다. `drive.clientId`에 웹 OAuth 클라이언트 ID, `drive.developerKey`에 브라우저 키를 넣고 리퍼러를 `https://axfehlerlee.github.io/*`와 `https://docs.google.com/*`로, API를 Google Picker API와 Drive API로 제한합니다. `drive.appId`에 숫자로 된 프로젝트 번호를 넣습니다. 클라이언트의 JavaScript 원본으로 `https://axfehlerlee.github.io`를 등록합니다. 파일 선택기는 Google의 `drive.file` 권한을 요청합니다. [Drive 파일 선택기 설정](https://developers.google.com/workspace/drive/picker/guides/web-picker)
 
 브라우저용 Supabase SDK 2.119.2는 `vendor/supabase/`에서 앱과 함께 제공합니다.
@@ -45,9 +45,9 @@ PDF와 편집 중인 원문은 브라우저 메모리에서 처리됩니다. **�
 
 ## 모델 연결
 
-**API로 모델 연결**에서 연결 방식, API 주소, API 키 및 모델 ID를 입력합니다. 모델 목록을 불러오거나 ID를 직접 입력하고 **연결 테스트**로 응답을 확인할 수 있습니다.
+**모델 연결**에서 OpenAI, Anthropic, Google Gemini 중 하나를 고르고 API 키를 붙여넣습니다. **모델 목록 불러오기**를 누른 뒤 목록에서 검색해 사용할 모델을 고르세요. 키가 필요하면 해당 서비스의 **API 키 발급**으로 갈 수 있습니다.
 
-- OpenAI 호환 Chat Completions 또는 Responses 형식과 Anthropic·Gemini API 형식을 지원합니다. 다른 서비스는 호환 형식과 웹페이지에서 직접 접근할 수 있는 API 주소가 필요합니다.
+- 다른 서비스는 **직접 연결**에서 API 형식과 주소를 입력하세요. 지원 형식은 OpenAI 호환 Chat Completions 또는 Responses, Anthropic Messages, Gemini GenerateContent입니다. 목록이 없거나 모델 이름을 알고 있으면 **모델 ID 직접 입력**을 열어 입력할 수 있습니다.
 - 키는 탭에만 유지됩니다. **단별 지시 정리 요청**을 누르면 별도 입력칸에 넣은 글이 선택한 서비스로 전달됩니다. 답변을 고친 뒤 **차트 미리보기**로 열 수 있고, **원래 차트로 돌아가기**로 PDF와 원래 차트를 다시 볼 수 있습니다.
 
 ## 텍스트 입력과 실행

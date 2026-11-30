@@ -2,11 +2,18 @@
   'use strict';
 
   const api = window.ModelApi;
+  const connect = document.querySelector('#model-connect');
   const provider = document.querySelector('#model-provider');
+  const custom = document.querySelector('#model-custom');
+  const format = document.querySelector('#model-format');
   const endpoint = document.querySelector('#model-endpoint');
   const key = document.querySelector('#model-key');
+  const keyHelp = document.querySelector('#model-key-help');
+  const selection = document.querySelector('#model-selection');
+  const search = document.querySelector('#model-search');
+  const choice = document.querySelector('#model-choice');
+  const manual = document.querySelector('#model-manual');
   const model = document.querySelector('#model-id');
-  const options = document.querySelector('#model-list');
   const status = document.querySelector('#model-status');
   const input = document.querySelector('#model-input');
   const result = document.querySelector('#model-result');
@@ -18,6 +25,11 @@
   const cancel = document.querySelector('#model-cancel');
   const preview = document.querySelector('#model-preview');
   const chartStatus = document.querySelector('#status');
+  const presets = {
+    openai: {format:'chat', keyUrl:'https://platform.openai.com/api-keys'},
+    anthropic: {format:'anthropic', keyUrl:'https://platform.claude.com/settings/keys'},
+    gemini: {format:'gemini', keyUrl:'https://aistudio.google.com/api-keys'},
+  };
   const system = [
     '서술형 대바늘 도안의 단별 지시 정리.',
     '사용자가 준 내용으로만 작업하고 코수, 면, 반복 횟수, 순서, 약어의 의미를 임의로 만들지 말 것.',
@@ -27,6 +39,7 @@
   ].join('\n');
 
   let request = null;
+  let availableModels = [];
 
   function tell(message, error = false) {
     status.textContent = message;
@@ -45,12 +58,48 @@
     tell(message);
   }
 
-  function configureProvider() {
-    stop();
-    endpoint.value = api.providers[provider.value].baseURL;
-    key.value = '';
+  function renderModelChoices() {
+    const filter = search.value.trim().toLowerCase();
+    const active = model.value.trim();
+    const matches = availableModels.filter(id => id.toLowerCase().includes(filter));
+    const displayed = active && !matches.includes(active) ? [active, ...matches] : matches;
+    choice.replaceChildren(new Option(matches.length ? '모델을 고르세요' : '검색 결과가 없어요', ''),
+      ...displayed.map(id=>new Option(id,id)));
+    choice.value = active;
+    choice.disabled = !displayed.length;
+    selection.hidden = !availableModels.length;
+  }
+
+  function clearModels() {
+    availableModels = [];
+    search.value = '';
     model.value = '';
-    options.replaceChildren();
+    renderModelChoices();
+  }
+
+  function clearConnection() {
+    stop();
+    key.value = '';
+    clearModels();
+  }
+
+  function configureProvider() {
+    const preset = presets[provider.value];
+    custom.hidden = Boolean(preset);
+    endpoint.value = '';
+    keyHelp.hidden = !preset;
+    if (preset) keyHelp.href = preset.keyUrl;
+    else keyHelp.removeAttribute('href');
+    clearConnection();
+  }
+
+  function focusModel() {
+    if (!selection.hidden && !choice.disabled) {
+      choice.focus();
+    } else {
+      manual.open = true;
+      model.focus();
+    }
   }
 
   async function run(message, operation) {
@@ -64,7 +113,20 @@
     controls(true);
     tell(message);
     try {
-      const connection = api.connection({provider:provider.value,baseURL:endpoint.value,apiKey:key.value});
+      const preset = presets[provider.value];
+      if (!preset && !endpoint.value.trim()) {
+        endpoint.focus();
+        throw Error('직접 연결할 API 주소를 입력해 주세요.');
+      }
+      if (preset && !key.value.trim()) {
+        key.focus();
+        throw Error('선택한 서비스의 API 키를 입력해 주세요.');
+      }
+      const connection = api.connection({
+        provider: preset?.format || format.value,
+        baseURL: preset ? api.providers[preset.format].baseURL : endpoint.value,
+        apiKey: key.value,
+      });
       const display = await operation(connection, abort.signal);
       if (request === current) display();
     } catch (error) {
@@ -78,40 +140,51 @@
     }
   }
 
-  for (const [id, entry] of Object.entries(api.providers)) provider.append(new Option(entry.label,id));
+  for (const [id, entry] of Object.entries(api.providers)) format.append(new Option(entry.label,id));
   configureProvider();
   provider.addEventListener('change',configureProvider);
-  endpoint.addEventListener('input',()=>{
-    stop();
-    key.value = '';
-    model.value = '';
-    options.replaceChildren();
-  });
+  format.addEventListener('change',clearConnection);
+  endpoint.addEventListener('input',clearConnection);
   key.addEventListener('input',()=>{
     stop();
-    options.replaceChildren();
+    clearModels();
   });
-  model.addEventListener('input',()=>stop());
+  search.addEventListener('input',renderModelChoices);
+  choice.addEventListener('change',()=>{
+    stop();
+    model.value = choice.value;
+    renderModelChoices();
+  });
+  model.addEventListener('input',()=>{
+    stop();
+    renderModelChoices();
+  });
   input.addEventListener('input',()=>{
     if (request) stop();
   });
   cancel.addEventListener('click',()=>stop('요청을 취소했어요.'));
 
-  load.addEventListener('click',()=>run('모델 목록을 불러오는 중…',async (connection, signal)=>{
-    const models = await api.listModels(connection,{signal});
-    return ()=>{
-      options.replaceChildren(...models.map(id=>new Option(id)));
-      if (models.length === 1 && !model.value) model.value = models[0];
-      tell(models.length ? models.length+'개 모델을 불러왔어요. 목록에서 고르거나 모델 ID를 입력하세요.'
-        : '목록이 비어 있어요. 사용하려는 모델 ID를 직접 입력할 수 있습니다.');
-      model.focus();
-    };
-  }));
+  connect.addEventListener('submit', event=>{
+    event.preventDefault();
+    run('모델 목록을 불러오는 중…', async (connection, signal)=>{
+      const models = await api.listModels(connection,{signal});
+      return ()=>{
+        availableModels = models.sort((a,b)=>a.localeCompare(b, undefined, {numeric:true}));
+        search.value = '';
+        if (models.length === 1 && !model.value.trim()) model.value = models[0];
+        renderModelChoices();
+        if (models.length === 1 && model.value === models[0]) tell('모델 한 개를 불러와 선택했어요.');
+        else tell(models.length ? models.length+'개 모델을 불러왔어요. 사용할 모델을 고르세요.'
+          : '목록이 비어 있어요. 사용할 모델 ID를 직접 입력할 수 있습니다.');
+        focusModel();
+      };
+    });
+  });
 
   test.addEventListener('click',()=>{
     if(!model.value.trim()){
       tell('연결을 확인할 모델을 선택해 주세요.',true);
-      model.focus();
+      focusModel();
       return;
     }
     run('선택한 모델에 연결하는 중…',async (connection, signal)=>{
@@ -129,7 +202,7 @@
     }
     if(!model.value.trim()){
       tell('사용할 모델을 선택해 주세요.',true);
-      model.focus();
+      focusModel();
       return;
     }
     run('모델이 단별 지시를 정리하는 중…',async (connection, signal)=>{
