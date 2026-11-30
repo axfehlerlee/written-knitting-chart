@@ -378,8 +378,8 @@ function compileSection(block, pageCount, sizes, size, shortRowMethod) {
 
 function profile(pages, title) {
   const adapters = browser
-    ? [window.WrittenDocument,window.WrittenFit,window.WrittenStripes,window.WrittenSpecial]
-    : [require('./written-document.js'), require('./written-fit.js'), require('./written-stripes.js'), require('./written-special.js')];
+    ? [window.WrittenDocument,window.WrittenFit,window.WrittenStripes,window.WrittenSpecial,window.WrittenVintage]
+    : [require('./written-document.js'), require('./written-fit.js'), require('./written-stripes.js'), require('./written-special.js'), require('./written-vintage.js')];
   for (const adapter of adapters) {
     const identity = adapter?.identify(pages,{title});
     if (identity) return {adapter,identity};
