@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>개인정보 처리 안내 · 뜨개 도식차트 생성기</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header>
+    <span class="mark" aria-hidden="true">│─│</span>
+    <strong>뜨개 도식차트 생성기</strong>
+    <div class="header-actions">
+      <button id="theme-toggle" type="button" aria-pressed="false">다크 모드</button>
+      <a href="./">차트 생성기로 돌아가기</a>
+    </div>
+  </header>
+  <main>
+    <h1>개인정보 처리 안내</h1>
+    <p class="intro">뜨개 도식차트 생성기에서 로그인과 PDF 가져오기를 이용할 때 정보가 어떻게 처리되는지 안내합니다.</p>
+
+    <section aria-labelledby="privacy-account">
+      <h2 id="privacy-account">계정과 로그인</h2>
+      <p>이메일과 비밀번호는 회원가입, 로그인 및 비밀번호 변경을 위해 Supabase 인증 서비스로 전송됩니다. 이메일 주소는 계정 관리, 가입 확인 및 비밀번호 재설정에 사용됩니다. Google 또는 Apple로 로그인하면 선택한 제공자가 계정 식별 정보와 제공을 허용한 이메일 주소를 Supabase 인증 서비스에 전달합니다.</p>
+      <p>로그인 세션은 현재 브라우저에 저장되어 새로고침 후에도 유지됩니다. 로그아웃하면 현재 브라우저의 세션이 종료됩니다.</p>
+    </section>
+
+    <section aria-labelledby="privacy-drive">
+      <h2 id="privacy-drive">Google Drive에서 PDF 가져오기</h2>
+      <p>Drive에서 PDF를 열 때 Google 계정으로 별도 동의를 받습니다. 사이트가 받는 권한은 선택한 파일을 대상으로 하는 <code>drive.file</code>입니다. 사이트는 선택한 PDF를 가져오기 위해 파일 이름, 파일 식별 정보와 임시 접근 토큰을 사용합니다. 가져온 PDF는 현재 브라우저에서 처리됩니다.</p>
+      <p>앱은 Drive 파일을 수정하거나 삭제하지 않습니다. Drive 데이터는 판매하거나 광고에 이용하지 않으며 가져온 파일을 별도 서버에 업로드하거나 제3자에게 공유하지 않습니다. 앱은 Drive 접근 토큰을 브라우저 저장소에 보관하지 않습니다. 부여한 권한은 <a href="https://myaccount.google.com/connections">Google 계정의 연결된 서비스</a>에서 철회할 수 있습니다.</p>
+      <p>Drive 데이터의 사용과 전송은 제한적 사용 요건을 포함한 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 서비스 사용자 데이터 정책</a>을 따릅니다.</p>
+    </section>
+
+    <section aria-labelledby="privacy-chart">
+      <h2 id="privacy-chart">PDF와 외부 모델 연결</h2>
+      <p>기기에서 열거나 Drive에서 가져온 PDF, PDF에서 읽은 글은 브라우저에서 처리합니다. 외부 모델을 연결한 경우에는 사용자가 별도 입력칸에 넣고 직접 전송을 요청한 글만 선택한 모델 제공자에게 보내집니다. 제공자가 받는 요청에는 해당 제공자의 개인정보 처리 및 보존 정책이 적용됩니다.</p>
+    </section>
+
+    <section aria-labelledby="privacy-contact">
+      <h2 id="privacy-contact">문의</h2>
+      <p>개인정보나 계정 삭제에 관한 문의는 <a href="https://github.com/axfehlerlee/written-knitting-chart/issues">프로젝트 저장소의 이슈</a>에서 시작할 수 있습니다. 공개 이슈에 이메일 주소, 비밀번호 또는 PDF를 첨부하지 마세요.</p>
+    </section>
+  </main>
+  <footer class="site-footer">© axfehlerlee</footer>
+</body>
+</html>
