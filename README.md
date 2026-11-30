@@ -21,6 +21,22 @@
 
 PDF와 편집 중인 원문은 브라우저 메모리에서 처리됩니다. **다크 모드**는 시스템 설정을 따르다가 버튼으로 선택한 모드를 기억합니다. 원본 PDF는 원래 색으로 표시됩니다.
 
+## 계정과 Google Drive
+
+**로그인**에서 이메일 회원가입, 확인 메일, 로그인과 비밀번호 재설정을 할 수 있습니다. 가입과 재설정 링크는 요청한 브라우저에서 열어 주세요. 연결된 환경에서는 Google과 Apple 계정으로도 로그인할 수 있습니다. 계정 없이 PDF를 열고 차트를 그릴 수도 있습니다.
+
+**Drive에서 PDF 열기**를 누르고 Google 계정과 PDF를 선택하세요. Drive 파일 선택 권한은 앱 로그인과 별개입니다. 선택한 PDF를 Drive에서 브라우저로 가져와 기기의 PDF와 같은 방식으로 처리합니다.
+
+### 공개 사이트 연결 설정
+
+[service-config.js](service-config.js)의 빈 값은 각 서비스에서 발급한 공개 식별자로 채웁니다.
+
+- **이메일** · 전용 Supabase 프로젝트에서 이메일 로그인과 가입 확인을 켭니다. `auth.url`에는 프로젝트 URL을, `auth.publishableKey`에는 `sb_publishable_` 키를 넣습니다. Auth URL 설정에서 사이트 주소와 메일·로그인 복귀 주소로 `https://axfehlerlee.github.io/written-knitting-chart/`를 등록합니다. 로컬에서도 확인하려면 사용하는 정확한 로컬 주소를 추가합니다. 확인과 재설정 메일을 일반 사용자에게 보내려면 프로젝트의 SMTP 설정을 완료한 뒤 `emailDeliveryEnabled`를 켭니다. [이메일 로그인 설정](https://supabase.com/docs/guides/auth/passwords) · [복귀 주소 설정](https://supabase.com/docs/guides/auth/redirect-urls)
+- **Google·Apple 로그인** · Supabase Auth 연결 화면에서 사용할 제공자를 각각 설정하고, 해당 제공자 콘솔에 Supabase가 표시하는 HTTPS 콜백을 등록합니다. 해당 설정을 마친 뒤 `googleEnabled`와 `appleEnabled`를 각각 켭니다. Apple 웹 로그인에는 Apple Developer의 Services ID와 연결된 기본 App ID가 필요합니다. 공개 설정 파일에는 OAuth 클라이언트 비밀값이나 Apple 개인 키를 넣지 않습니다. [Google 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Apple 로그인 설정](https://supabase.com/docs/guides/auth/social-sign-in/auth-apple)
+- **Google Drive** · 같은 Google Cloud 프로젝트에서 Google Picker API와 Drive API를 사용 설정합니다. `drive.clientId`에 웹 OAuth 클라이언트 ID, `drive.developerKey`에 브라우저 키를 넣고 리퍼러를 `https://axfehlerlee.github.io/*`와 `https://docs.google.com/*`로, API를 Google Picker API와 Drive API로 제한합니다. `drive.appId`에 숫자로 된 프로젝트 번호를 넣습니다. 클라이언트의 JavaScript 원본으로 `https://axfehlerlee.github.io`를 등록합니다. 파일 선택기는 Google의 `drive.file` 권한을 요청합니다. [Drive 파일 선택기 설정](https://developers.google.com/workspace/drive/picker/guides/web-picker)
+
+브라우저용 Supabase SDK 2.119.2는 `vendor/supabase/`에서 앱과 함께 제공합니다.
+
 ## 로컬 기본 기호
 
 로컬 작업본의 `private-symbols/`에 기호 모음 295개가 있으면, 뜻이 맞는 기호를 자동 차트와 HTML 출력에서 SVG로 표시합니다. **기본 기호 모음**에서는 대바늘과 코바늘 전체를 찾아 직접 배치할 수 있습니다. 직접 배치한 기호 차트는 1단부터 왼쪽에서 오른쪽으로 놓고 윗단을 추가하는 방식입니다.

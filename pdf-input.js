@@ -51,30 +51,35 @@ document.addEventListener('pdf-page',event=>show(event.detail));
 prev.onclick=()=>document.dispatchEvent(new CustomEvent('pdf-go',{detail:current-1}));
 next.onclick=()=>document.dispatchEvent(new CustomEvent('pdf-go',{detail:current+1}));
 document.querySelector('#close-pdf').onclick=()=>document.dispatchEvent(new Event('pdf-reset'));
-fileInput.onchange=async()=>{
-  const file=fileInput.files[0];if(!file)return;
+export async function openPdfFile(file){
+  if(!file)return false;
   document.dispatchEvent(new Event('pdf-reset'));const stamp=revision;
   message.textContent='PDF를 읽는 중…';
   try{
     const pdf=await import('./vendor/pdfjs/build/pdf.min.mjs');
     pdf.GlobalWorkerOptions.workerSrc=new URL('build/pdf.worker.min.mjs',library).href;
-    const bytes=await file.arrayBuffer();if(stamp!==revision)return;
+    const bytes=await file.arrayBuffer();if(stamp!==revision)return false;
     const digest=await crypto.subtle.digest("SHA-256",bytes);
-    if(stamp!==revision)return;
+    if(stamp!==revision)return false;
     const key=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
     const task=pdf.getDocument({data:new Uint8Array(bytes),isEvalSupported:false,enableXfa:false,
       cMapUrl:new URL('cmaps/',library).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',library).href,wasmUrl:new URL('wasm/',library).href});
     loading=task;
     const opened=await task.promise;const pages=[];
     for(let n=1;n<=opened.numPages;n++){
-      if(stamp!==revision)return;
+      if(stamp!==revision)return false;
       const page=await opened.getPage(n);pages.push(extractLines((await page.getTextContent()).items));
     }
-    if(stamp!==revision)return;
+    if(stamp!==revision)return false;
     doc=opened;viewer.hidden=false;message.textContent=file.name;
     document.dispatchEvent(new CustomEvent('pdf-ready',{detail:{pages,edition:jacketEditions[key],fileName:file.name,sourceKey:key}}));
-  }catch(error){if(stamp===revision){reset();message.textContent=error.name==='PasswordException'?'암호를 해제한 PDF를 선택하세요.':'PDF를 열 수 없어요. 파일을 확인하세요.';}}
-};
+    return true;
+  }catch(error){
+    if(stamp===revision){reset();message.textContent=error.name==='PasswordException'?'암호를 해제한 PDF를 선택하세요.':'PDF를 열 수 없어요. 파일을 확인하세요.';}
+    return false;
+  }
+}
+fileInput.onchange=()=>openPdfFile(fileInput.files[0]);
 let crop=null;
 document.addEventListener('pdf-reset',()=>{crop=null;});
 document.addEventListener('chart-crop',event=>{crop=event.detail;});
