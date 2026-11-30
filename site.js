@@ -3,6 +3,7 @@ const source = document.querySelector('#source');
 const size = document.querySelector('#size');
 const statusLine = document.querySelector('#status');
 const sourceHint = document.querySelector('#hint');
+const modelReturn = document.querySelector('#model-return');
 const chart = document.querySelector('#chart');
 const chartReview = document.querySelector('#chart-review');
 const reviewPreview = document.querySelector('#review-preview');
@@ -44,7 +45,9 @@ let pdfPages=null, edition=null, documentTitle='';
 let pageNumber=1;
 let selection=null;
 const reviews = new Set();
+let modelText=null;
 let sourceSize="";
+let previewSize="";
 let sourceDocument=null;
 const wholeDocumentView=window.WrittenDocumentUI?.create({chart,statusLine,sourcePage});
 function updateSelectionButton() {
@@ -59,22 +62,24 @@ function sourcePage(number) {
 function render(follow=false) {
   chart.replaceChildren();
   statusLine.className = '';
-  const currentSelection=selection;
-  const sourceEdition=edition;
+  const previewing=modelText!==null;
+  const currentSelection=previewing?null:selection;
+  const sourceEdition=previewing?null:edition;
   const reviewIsActive=Boolean(currentSelection&&reviews.size);
-  const pages=pdfPages||source.value.split('\f');
-  const wholeDocument=!sourceEdition&&wholeDocumentView&&(pdfPages||window.WrittenWhole?.supportsPaste(pages))
+  const pages=previewing?modelText.split('\f'):pdfPages||source.value.split('\f');
+  const wholeDocument=!previewing&&!sourceEdition&&wholeDocumentView&&(pdfPages||window.WrittenWhole?.supportsPaste(pages))
     ?window.WrittenWhole?.identify(pages,{title:documentTitle}):null;
-  sourceDocument=wholeDocument;
+  if(!previewing)sourceDocument=wholeDocument;
   chartReview.hidden=!reviewIsActive;
   reviewPreview.hidden=true;
   reviewReset.hidden=!reviewIsActive;
   reviewNotes.hidden=true;
   reviewNotes.replaceChildren();
   source.readOnly=Boolean(edition);
-  scopeControls.hidden=Boolean(edition);
+  scopeControls.hidden=Boolean(edition)||previewing;
   useAll.hidden=!currentSelection;
   scopeContext.hidden=!currentSelection;
+  modelReturn.hidden=!previewing;
   updateSelectionButton();
   document.querySelector('#viewer label').textContent=edition?'현재 쪽의 글':'현재 쪽의 글 · 수정할 수 있음';
   sourceHint.textContent=pdfPages?(edition?'차트의 단 번호를 누르면 해당 원문을 볼 수 있어요.'
@@ -83,12 +88,13 @@ function render(follow=false) {
     :'단 번호와 겉면·안면을 적으면 차트가 나타납니다. 필요한 단만 선택해 그릴 수도 있어요.';
   const documentScope=wholeDocument&&!currentSelection;
   const sizes = sourceEdition?jacketSizes[sourceEdition]:documentScope?wholeDocument.sizes:WrittenChart.sizesIn(pages);
-  const previous = sourceSize;
+  const previous = previewing?previewSize:sourceSize;
   size.replaceChildren(...(sizes.length ? sizes : ['공통']).map(value => new Option(value,value)));
   if (sizes.includes(previous)) size.value = previous;
-  if(!wholeDocument||documentScope)sourceSize=size.value;
+  if(previewing)previewSize=size.value;
+  else if(!wholeDocument||documentScope)sourceSize=size.value;
   if(sourceEdition){showJacketChart(sourceEdition,size.value);return;}
-  const scope=currentSelection?currentSelection.page+'쪽 선택 구간 · ':'';
+  const scope=previewing?'모델 결과 미리보기 · ':currentSelection?currentSelection.page+'쪽 선택 구간 · ':'';
   try {
     if(documentScope){
       wholeDocumentView.render(window.WrittenWhole.build(pages,size.value,{title:documentTitle}),{linkSource:Boolean(pdfPages),follow});
@@ -109,7 +115,7 @@ function render(follow=false) {
     const images = new Map();
     const yarnNames=[...new Set(data.pieces.flatMap(piece=>piece.rows.flatMap(row=>row.colors||[])))].filter(Boolean).sort();
     const yarns=new Map(yarnNames.map((name,index)=>[name,'yarn-'+index]));
-    if(pdfPages && follow===true)sourcePage(data.pieces[0].rows[0].pages[0]);
+    if(pdfPages && !previewing && follow===true)sourcePage(data.pieces[0].rows[0].pages[0]);
     for (const piece of data.pieces) {
       chart.append(element('h3',piece.title));
       const scroll = element('div'), table = element('table');
@@ -129,7 +135,7 @@ function render(follow=false) {
           if(row.short)countNote.title='이 단에서 뜨는 코수 / 바늘의 전체 코수';
           th.append(countNote);
         }
-        if(pdfPages){const button=element('button',rowLabel+' · '+row.pages[0]+'쪽');button.className='row-link';button.onclick=()=>sourcePage(row.pages[0]);th.firstChild.replaceWith(button);}
+        if(pdfPages&&!previewing){const button=element('button',rowLabel+' · '+row.pages[0]+'쪽');button.className='row-link';button.onclick=()=>sourcePage(row.pages[0]);th.firstChild.replaceWith(button);}
         for (const [i,code] of row.cells.entries()) {
           const span=row.spans?.[i]??1;
           if(span===0)continue;
@@ -199,7 +205,7 @@ function render(follow=false) {
     chart.replaceChildren();
     statusLine.className='error';
     const located=/^\d+쪽(?=\s|$)|^직접 확인할 줄/.test(error.message);
-    statusLine.textContent=(!located?scope:'')+error.message;
+    statusLine.textContent=(previewing||!located?scope:'')+error.message;
     if(currentSelection&&error.reviewKey&&reviewLabels.has(error.review)){
       chartReview.hidden=false;
       reviewPreview.hidden=false;
@@ -251,6 +257,7 @@ for(const field of [startStitchesInput,markersInput]){
   });
 }
 source.addEventListener('input',()=>{
+  modelText=null;
   if(pdfPages)pdfPages[pageNumber-1]=source.value;
   selection=null;
   reviews.clear();
@@ -261,14 +268,25 @@ shortRowMethodInput.addEventListener('change',()=>{
   render();
 });
 size.addEventListener('change',()=>{
-  if(!selection||!sourceDocument)sourceSize=size.value;
-  if(selection){
+  if(modelText!==null)previewSize=size.value;
+  else if(!selection||!sourceDocument)sourceSize=size.value;
+  if(selection&&modelText===null){
     reviews.clear();
     startStitchesInput.value='';
     markersInput.value='';
   }
   render(true);
 });
+document.addEventListener('model-preview',event=>{
+  modelText=event.detail.text;
+  previewSize='';
+  render();
+});
+modelReturn.onclick=()=>{
+  modelText=null;
+  render();
+  document.querySelector('#model-preview').focus();
+};
 document.querySelector('#sample').onclick=()=>{document.dispatchEvent(new Event('pdf-reset'));source.value=sample;render();};
 render();
 
@@ -282,4 +300,4 @@ document.addEventListener('pdf-ready',event=>{
   render(true);
 });
 document.addEventListener('pdf-go',event=>sourcePage(event.detail));
-document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;documentTitle='';pageNumber=1;selection=null;reviews.clear();wholeDocumentView?.reset();source.value='';render();});
+document.addEventListener('pdf-reset',()=>{pdfPages=null;edition=null;documentTitle='';pageNumber=1;selection=null;reviews.clear();modelText=null;wholeDocumentView?.reset();source.value='';render();});
