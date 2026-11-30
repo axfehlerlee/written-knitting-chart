@@ -287,7 +287,14 @@ modelReturn.onclick=()=>{
   render();
   document.querySelector('#model-preview').focus();
 };
-document.querySelector('#sample').onclick=()=>{document.dispatchEvent(new Event('pdf-reset'));source.value=sample;render();};
+document.querySelector('#sample').onclick=()=>{
+  const editedSource=source.value.trim()&&source.value!==sample;
+  if((pdfPages||editedSource)
+      &&!window.confirm('예제를 열면 열어 둔 PDF와 입력한 원문이 바뀌어요. 예제를 열까요?'))return;
+  document.dispatchEvent(new Event('pdf-reset'));
+  source.value=sample;
+  render();
+};
 render();
 
 document.addEventListener('pdf-ready',event=>{
