@@ -33,7 +33,8 @@
   function rowName(row) {
     const unit = row.face === 'RND' ? '라운드' : '단';
     const number = row.sample ? '반복 예시' : row.local > 0 ? row.local + unit : '';
-    return [number, row.label, faces[row.face], row.provisional ? '해석 확인' : ''].filter(Boolean).join(' · ');
+    const label = number && row.label === '단' ? '' : row.label;
+    return [number, label, faces[row.face], row.provisional ? '해석 확인' : ''].filter(Boolean).join(' · ');
   }
 
   function repeatRow(repeat, index, isSample) {

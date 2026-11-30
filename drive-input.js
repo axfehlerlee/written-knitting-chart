@@ -1,4 +1,4 @@
-import {openPdfFile} from './pdf-input.js';
+import {beginPdfOpen} from './pdf-input.js?v=2';
 
 const pdfType = 'application/pdf';
 const driveScope = 'https://www.googleapis.com/auth/drive.file';
@@ -168,18 +168,10 @@ if (button && status) {
   } else {
     button.disabled = false;
     let active;
-    function stop() {
-      active?.controller.abort();
-    }
-    window.addEventListener('pagehide', stop);
-    document.addEventListener('pdf-reset', () => {
-      if (active?.ownReset) active.ownReset = false;
-      else stop();
-    });
     button.addEventListener('click', async () => {
       if (active) return;
-      const job = {controller: new AbortController(), ownReset: false};
-      const {signal} = job.controller;
+      const job = beginPdfOpen();
+      const {signal} = job;
       active = job;
       button.setAttribute('aria-busy', 'true');
       button.setAttribute('aria-disabled', 'true');
@@ -208,13 +200,13 @@ if (button && status) {
         status.textContent = '선택한 PDF를 브라우저로 가져오는 중…';
         const file = await downloadPdf(picked, token, signal);
         signal.throwIfAborted();
-        job.ownReset = true;
-        const opened = await openPdfFile(file);
+        const opened = await job.open(file);
         signal.throwIfAborted();
         status.textContent = opened ? 'Google Drive의 PDF를 열었어요.' : '가져온 파일을 PDF로 열지 못했어요.';
       } catch (error) {
         status.textContent = signal.aborted ? '' : error instanceof DriveError ? error.message : 'Google Drive에서 PDF를 열지 못했어요. 다시 시도하세요.';
       } finally {
+        job.finish();
         active = undefined;
         button.removeAttribute('aria-busy');
         button.removeAttribute('aria-disabled');

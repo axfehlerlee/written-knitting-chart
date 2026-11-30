@@ -3,14 +3,23 @@ const viewer=document.querySelector('#viewer');
 const message=document.querySelector('#pdf-status');
 const label=document.querySelector('#page-label');
 const prev=document.querySelector('#prev'),next=document.querySelector('#next');
-let doc=null,loading=null,rendering=null,revision=0,paint=0,current=1;
+let doc=null,documentTask=null,opening=null,rendering=null,revision=0,paint=0,current=1,filename='';
 const library=new URL('./vendor/pdfjs/',import.meta.url);
+function cancelOpening(){
+  if(!opening)return;
+  const previous=opening;
+  opening=null;
+  previous.abort();
+  message.textContent=filename;
+}
 function reset(){
+  cancelOpening();
   ++revision;++paint;rendering?.cancel();rendering=null;
-  if(loading)loading.destroy().catch(()=>{});
-  doc=null;loading=null;viewer.hidden=true;message.textContent='';fileInput.value='';
+  documentTask?.destroy().catch(()=>{});
+  doc=null;documentTask=null;filename='';viewer.hidden=true;message.textContent='';fileInput.value='';
 }
 document.addEventListener('pdf-reset',reset);
+window.addEventListener('pagehide',cancelOpening);
 function extractLines(items){
   let lines=[],line='',last=null;
   for(const item of items){
@@ -51,35 +60,61 @@ document.addEventListener('pdf-page',event=>show(event.detail));
 prev.onclick=()=>document.dispatchEvent(new CustomEvent('pdf-go',{detail:current-1}));
 next.onclick=()=>document.dispatchEvent(new CustomEvent('pdf-go',{detail:current+1}));
 document.querySelector('#close-pdf').onclick=()=>document.dispatchEvent(new Event('pdf-reset'));
-export async function openPdfFile(file){
-  if(!file)return false;
-  document.dispatchEvent(new Event('pdf-reset'));const stamp=revision;
+export function beginPdfOpen(){
+  cancelOpening();
+  const controller=new AbortController();
+  opening=controller;
+  const finish=()=>{if(opening===controller)opening=null;};
+  return {signal:controller.signal,open:file=>openPdfFile(file,controller,finish),finish};
+}
+async function openPdfFile(file,controller,finish){
+  const {signal}=controller;
+  if(opening!==controller||signal.aborted)return false;
+  let task;
+  const dispose=()=>{
+    task?.destroy().catch(()=>{});
+    task=undefined;
+  };
+  signal.addEventListener('abort',dispose,{once:true});
   message.textContent='PDF를 읽는 중…';
   try{
     const pdf=await import('./vendor/pdfjs/build/pdf.min.mjs');
+    signal.throwIfAborted();
     pdf.GlobalWorkerOptions.workerSrc=new URL('build/pdf.worker.min.mjs',library).href;
-    const bytes=await file.arrayBuffer();if(stamp!==revision)return false;
+    const bytes=await file.arrayBuffer();signal.throwIfAborted();
     const digest=await crypto.subtle.digest("SHA-256",bytes);
-    if(stamp!==revision)return false;
+    signal.throwIfAborted();
     const key=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,"0")).join("");
-    const task=pdf.getDocument({data:new Uint8Array(bytes),isEvalSupported:false,enableXfa:false,
+    task=pdf.getDocument({data:new Uint8Array(bytes),isEvalSupported:false,enableXfa:false,
       cMapUrl:new URL('cmaps/',library).href,cMapPacked:true,standardFontDataUrl:new URL('standard_fonts/',library).href,wasmUrl:new URL('wasm/',library).href});
-    loading=task;
     const opened=await task.promise;const pages=[];
     for(let n=1;n<=opened.numPages;n++){
-      if(stamp!==revision)return false;
+      signal.throwIfAborted();
       const page=await opened.getPage(n);pages.push(extractLines((await page.getTextContent()).items));
     }
-    if(stamp!==revision)return false;
-    doc=opened;viewer.hidden=false;message.textContent=file.name;
+    signal.throwIfAborted();
+    const committed=task;
+    task=undefined;
+    finish();
+    document.dispatchEvent(new Event('pdf-reset'));
+    doc=opened;documentTask=committed;filename=file.name;viewer.hidden=false;message.textContent=filename;
     document.dispatchEvent(new CustomEvent('pdf-ready',{detail:{pages,edition:jacketEditions[key],fileName:file.name,sourceKey:key}}));
     return true;
   }catch(error){
-    if(stamp===revision){reset();message.textContent=error.name==='PasswordException'?'암호를 해제한 PDF를 선택하세요.':'PDF를 열 수 없어요. 파일을 확인하세요.';}
+    if(!signal.aborted)message.textContent=error.name==='PasswordException'?'암호를 해제한 PDF를 선택하세요.':'PDF를 열 수 없어요. 파일을 확인하세요.';
     return false;
+  }finally{
+    finish();
+    signal.removeEventListener('abort',dispose);
+    dispose();
   }
 }
-fileInput.onchange=()=>openPdfFile(fileInput.files[0]);
+fileInput.onchange=()=>{
+  const file=fileInput.files[0];
+  if(!file)return;
+  fileInput.value='';
+  beginPdfOpen().open(file);
+};
 let crop=null;
 document.addEventListener('pdf-reset',()=>{crop=null;});
 document.addEventListener('chart-crop',event=>{crop=event.detail;});
