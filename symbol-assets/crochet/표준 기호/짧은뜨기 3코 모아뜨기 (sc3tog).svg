@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="100" height="100" viewBox="0 0 100 100" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">짧은뜨기 3코 모아뜨기 (sc3tog)</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>짧은뜨기 3코 모아뜨기 (sc3tog)</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+        <dc:source>https://craftyarncouncil.com/standards/crochet-chart-symbols</dc:source>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <g fill="none" stroke="#000" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M23 70 L50 30 L77 70 M50 30 V70 M28.5 48.5 L39.5 56.5 M45 59 H55 M60.5 56.5 L71.5 48.5" />
+  </g>
+</svg>

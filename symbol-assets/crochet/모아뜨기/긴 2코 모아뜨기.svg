@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="100" height="100" viewBox="0 0 100 100" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">긴 2코 모아뜨기</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>긴 2코 모아뜨기</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+        <dc:source>무니니트, 코바늘 기호도안 만들기 POWER POINT 파일 ver 1.3</dc:source>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <path fill="#000" fill-rule="evenodd" d="M25.09 79.41 L46.93 24.03 L47 23.58 C46.83 23.45 46.58 23.17 46.31 23.08 C45.93 22.96 35.76 22.92 35.35 22.91 C35.21 22.65 34.99 22.43 34.93 22.14 C34.84 21.74 35.1 19.75 35.13 19.34 C35.39 19.21 35.63 19.02 35.92 18.95 C36.32 18.86 64.21 19.07 64.63 19.07 C64.77 19.32 64.99 19.55 65.07 19.83 C65.18 20.23 65.19 21.14 65.07 21.75 C64.98 22.18 64.73 22.55 64.56 22.96 L53.57 23.07 L53.03 23.69 L74.92 78.51 L71.98 79.9 L71.52 79.96 L70.9 79.29 C70.67 78.92 52.3 32.87 51.69 31.53 L50.23 28.74 C49.9 28.97 49.48 29.11 49.22 29.43 C48.86 29.87 29.3 80.04 29.06 80.38 C28.89 80.62 28.55 80.81 28.39 80.95 L27.93 80.87 C27.72 80.81 26.05 80.24 25.71 80.02 Z" />
+</svg>

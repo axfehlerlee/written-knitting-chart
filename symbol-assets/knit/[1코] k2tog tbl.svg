@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">[1코] k2tog tbl</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>[1코] k2tog tbl</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <path fill="#000000" fill-rule="evenodd" transform="translate(0 200) scale(0.025 -0.025)" d="M1510 6822 c-35 -23 -313 -302 -334 -335 l-17 -26 2670 -2670 2671 -2671 28 14 c29 15 310 299 337 340 l16 25 -2670 2670 c-1469 1469 -2672 2671 -2673 2671 -2 0 -14 -8 -28 -18z" />
+</svg>

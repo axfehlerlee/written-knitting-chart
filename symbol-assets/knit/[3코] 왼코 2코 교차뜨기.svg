@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="600" height="200" viewBox="0 0 600 200" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">[3코] 왼코 2코 교차뜨기</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>[3코] 왼코 2코 교차뜨기</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <path fill="#000000" fill-rule="evenodd" transform="translate(0 200) scale(0.025 -0.025)" d="M5583 6140 c-1176 -1175 -1869 -1860 -1882 -1860 -12 0 -262 247 -677 667 -688 697 -1386 1402 -2350 2373 -315 316 -588 592 -608 614 -22 24 -41 36 -51 32 l-15 -5 0 -303 0 -302 198 -201 c901 -913 1208 -1223 2092 -2115 1189 -1199 1070 -1077 1070 -1098 0 -10 -728 -745 -1680 -1697 l-1680 -1679 0 -283 0 -284 39 3 40 3 3638 3630 c2001 1997 3781 3771 3956 3944 l317 315 0 26 c0 16 -11 37 -28 53 l-28 27 -245 0 -244 -1 -1862 -1859z M22125 6162 c-1013 -1010 -2803 -2797 -3979 -3970 l-2137 -2133 3 -27 3 -27 292 0 291 0 1826 1822 c1004 1003 1830 1823 1837 1823 6 0 831 -821 1832 -1825 l1820 -1825 44 0 43 0 0 279 0 280 -1697 1701 c-934 936 -1699 1709 -1701 1718 -2 11 582 601 1698 1717 l1700 1699 -2 301 -3 300 -15 2 c-9 2 -807 -788 -1855 -1835z" />
+</svg>

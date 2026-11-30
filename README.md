@@ -14,8 +14,8 @@
 
 ## 문서
 
-- [사용 안내](docs/usage.md) · 텍스트 입력, PDF와 영어 스캔, Google Drive, 외부 모델 연결
-- [개발과 배포](docs/development.md) · 로컬 실행과 검증, 로그인과 Drive 설정, 개인용 기호
+- [사용 안내](docs/usage.md) · 텍스트 입력, PDF와 영어 스캔, 기호 모음, Google Drive, 외부 모델 연결
+- [개발과 배포](docs/development.md) · 로컬 실행과 검증, 로그인과 Drive 설정, SVG 파일
 - [개인정보 처리 안내](https://axfehlerlee.github.io/written-knitting-chart/privacy.html)
 
 © axfehlerlee

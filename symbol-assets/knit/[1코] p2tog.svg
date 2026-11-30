@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">[1코] p2tog</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>[1코] p2tog</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <path fill="#000000" fill-rule="evenodd" transform="translate(0 200) scale(0.025 -0.025)" d="M6235 6829 c-31 -17 -5205 -5191 -5221 -5221 l-14 -28 190 -190 190 -190 28 14 c15 8 601 589 1302 1290 701 702 1282 1276 1290 1276 8 0 598 -583 1310 -1296 712 -712 1307 -1302 1322 -1310 l28 -14 190 190 190 190 -14 28 c-8 15 -598 610 -1310 1322 -713 712 -1296 1302 -1296 1310 0 8 493 508 1096 1110 602 602 1102 1107 1110 1122 l14 28 -190 190 c-104 104 -191 190 -192 190 -2 0 -12 -5 -23 -11z M2762 1518 c-17 -17 -17 -379 0 -396 l12 -12 1226 0 1226 0 12 12 c8 8 12 67 12 198 0 131 -4 190 -12 198 l-12 12 -1226 0 -1226 0 -12 -12z" />
+</svg>

@@ -10,8 +10,6 @@
   const grid = library.querySelector('#library-grid');
   const actionStatus = library.querySelector('#library-action-status');
   const craftNames = { knit: '대바늘', crochet: '코바늘' };
-  const assetDirectory = './private-symbols/';
-  const assetRoot = new URL(assetDirectory, document.baseURI).href;
   const assets = new Map();
 
   function searchText(value) {
@@ -22,8 +20,7 @@
     if (!asset || !Object.hasOwn(craftNames, asset.craft)) continue;
     const { id, path, name, craft, group } = asset;
     if (![id, path, name, group].every(value => typeof value === 'string' && value.trim()) || assets.has(id)) continue;
-    if (!path.startsWith(assetDirectory) || /[\\?#]|%2f|%5c/i.test(path)) continue;
-    if (!new URL(path, document.baseURI).href.startsWith(assetRoot)) continue;
+    if (!window.ReferenceGlyphs?.validAssetPath(path, craft)) continue;
     const keywords = [name, group, id, craftNames[craft], craft].map(searchText);
     assets.set(id, { id, name, craft, group, thumbnail: path, keywords });
   }

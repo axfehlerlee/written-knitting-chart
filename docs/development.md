@@ -39,8 +39,8 @@ node --test
 2. `drive.clientId`에 웹 OAuth 클라이언트 ID, `drive.developerKey`에 브라우저 키, `drive.appId`에 숫자로 된 프로젝트 번호를 지정합니다.
 3. 브라우저 키의 리퍼러를 `https://axfehlerlee.github.io/*`와 `https://docs.google.com/*`로, API를 Google Picker API와 Drive API로 제한합니다. 파일 선택기는 Google의 `drive.file` 권한을 요청합니다. [Google Picker 설정](https://developers.google.com/workspace/drive/picker/guides/web-picker)
 
-## 로컬 작업본의 개인용 기호
+## 기본 기호 모음
 
-개인 SVG와 목록을 저장소 루트의 `private-symbols/`에 두면 `catalog.js`를 통해 불러옵니다. 뜻이 맞는 기호는 자동 차트와 명령줄 HTML 출력에 SVG로 표시됩니다. 앱의 **기본 기호 모음**에서는 대바늘과 코바늘 기호를 직접 배치할 수 있습니다. 1단의 왼쪽부터 놓고 **윗단 추가**로 다음 단을 만듭니다.
+axfehlerlee knit의 대바늘·코바늘 SVG는 [symbol-assets/](../symbol-assets/)에 있습니다. 각 SVG에 제작자 `axfehlerlee`와 모음 이름 `axfehlerlee knit`을 기록했습니다. 앱과 명령줄 변환은 같은 [기호 목록](../symbol-assets/catalog.js)을 사용합니다. 목록에서 대응하는 SVG를 찾은 대바늘 기호는 자동 차트와 HTML 출력에도 표시합니다.
 
-개인용 기호 폴더는 [.gitignore](../.gitignore)에 포함됩니다. 기호 출처는 앱의 **기호 출처**에서 확인할 수 있습니다.
+참고 자료는 앱의 **기호 제작과 참고 자료**에서 확인할 수 있습니다.

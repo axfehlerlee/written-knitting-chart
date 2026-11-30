@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">[1코] 왼코 겹쳐 4코 모아뜨기</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>[1코] 왼코 겹쳐 4코 모아뜨기</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <path fill="#000000" fill-rule="evenodd" transform="translate(0 200) scale(0.1 -0.1)" d="M1279 1409 l-284 -240 -101 -87 -102 -87 -325 -275 -326 -275 52 -47 51 -47 16 12 15 12 293 249 293 248 6 -5 5 -6 -71 -227 -71 -228 3 -2 2 -2 60 -25 60 -25 3 2 2 3 71 229 71 229 3 3 3 3 77 -230 77 -231 3 0 3 0 58 26 59 26 2 2 3 2 -75 224 -75 224 3 2 2 2 280 -230 280 -230 36 -29 37 -29 41 55 41 54 -375 307 -375 308 0 5 1 6 278 235 278 235 -3 7 -4 6 -49 41 -48 41 -284 -241z m-399 -534 l0 -5 -5 0 -5 0 0 5 0 5 5 0 5 0 0 -5z" />
+</svg>

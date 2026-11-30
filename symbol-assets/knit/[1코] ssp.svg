@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">[1코] ssp</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>[1코] ssp</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <path fill="#000000" fill-rule="evenodd" transform="translate(0 200) scale(0.025 -0.025)" d="M1587 6649 l-187 -189 14 -28 c8 -15 508 -520 1110 -1122 603 -602 1096 -1102 1096 -1110 0 -8 -583 -598 -1296 -1310 -712 -712 -1302 -1307 -1310 -1322 l-14 -28 190 -190 190 -190 28 14 c15 8 610 598 1322 1310 712 713 1302 1296 1310 1296 8 0 589 -574 1290 -1276 701 -701 1287 -1282 1302 -1290 l28 -14 190 190 191 190 -12 23 c-16 31 -5188 5205 -5221 5223 -15 8 -28 14 -30 13 -2 0 -87 -86 -191 -190z M2762 1518 c-17 -17 -17 -379 0 -396 l12 -12 1226 0 1226 0 12 12 c8 8 12 67 12 198 0 131 -4 190 -12 198 l-12 12 -1226 0 -1226 0 -12 -12z" />
+</svg>

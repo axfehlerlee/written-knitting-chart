@@ -6,8 +6,7 @@ const { sizesIn, extract, draft } = require('./written-chart.cjs');
 const symbols = require('./symbols.js');
 const cable = require('./written-cable.js');
 const reference = require('./reference-glyphs.js');
-const catalogPath = path.join(__dirname, 'private-symbols', 'catalog.js');
-const catalog = fs.existsSync(catalogPath) ? require(catalogPath) : [];
+const catalog = require('./symbol-assets/catalog.js');
 const escape = text => String(text).replace(/[&<>"']/g, ch => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[ch]);
@@ -74,7 +73,7 @@ function generate(text, size) {
     '@media(prefers-color-scheme:dark){.reference-cell::before{filter:invert(1)}}' + glyphStyle + '</style>' +
     '<h1>사이즈 ' + escape(size) + ' · 뜨기 도식</h1><p>겉면에서 본 기호 · 아래에서 위로 읽기</p>' +
     pieces.join('\n') + '<p>' + Object.values(symbols).map(s => s.join(' ')).join('　') + '</p>' +
-    '<footer>© axfehlerlee' + (styles.size ? '<p>대바늘 SVG 기호 출처 · 개인 Symbols 모음</p>' : '') + '</footer></html>';
+    '<footer>© axfehlerlee' + (styles.size ? ' · 대바늘 SVG 재작도' : '') + '</footer></html>';
 }
 if (require.main === module) {
   try {

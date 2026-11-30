@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" width="100" height="100" viewBox="0 0 100 100" role="img" aria-labelledby="symbol-title">
+  <title id="symbol-title">한길긴뜨기 3코 클러스터 (3-dc cluster)</title>
+  <metadata>
+    <rdf:RDF>
+      <rdf:Description rdf:about="">
+        <dc:title>한길긴뜨기 3코 클러스터 (3-dc cluster)</dc:title>
+        <dc:creator>axfehlerlee</dc:creator>
+        <dcterms:isPartOf>axfehlerlee knit</dcterms:isPartOf>
+        <dc:rights>SVG 재작도 © axfehlerlee</dc:rights>
+        <dc:source>https://craftyarncouncil.com/standards/crochet-chart-symbols</dc:source>
+      </rdf:Description>
+    </rdf:RDF>
+  </metadata>
+  <g fill="none" stroke="#000" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 20 H64 M50 20 V80 M50 20 C32 32 28 65 43.5 80 M50 20 C68 32 72 65 56.5 80 M31 47 L40.5 52 M45.5 47 L54.5 52 M59.5 47 L69 52" />
+  </g>
+</svg>

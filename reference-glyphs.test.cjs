@@ -1,14 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { lookup, recommended } = require('./reference-glyphs.js');
+const { lookup, recommended, validAssetPath } = require('./reference-glyphs.js');
 const symbols = require('./symbols.js');
 const cable = require('./written-cable.js');
 
 function entry(id) {
-  return { id, path: './private-symbols/' + id + '.svg', name: id.split('/')[1], craft: '대바늘', group: '' };
+  return { id, path: './symbol-assets/knit/' + id.split('/')[1] + '.svg', name: id.split('/')[1], craft: 'knit', group: '' };
 }
 
-test('대응이 명확한 차트 기호와 방향별 원본 기호 ID', () => {
+test('대응이 명확한 차트 기호와 방향별 SVG 기호 ID', () => {
   for (const [code, id] of Object.entries(recommended)) {
     const glyph = entry(id);
     assert.equal(lookup(code, [glyph]), glyph);
@@ -27,7 +27,7 @@ test('대응이 명확한 차트 기호와 방향별 원본 기호 ID', () => {
   assert.match(recommended.C4B, /왼코/);
 });
 
-test('주소 디코딩과 한글 정규화 이후 실제 기호의 경로 일치', () => {
+test('한글 ID 정규화와 공개 SVG 경로 검증', () => {
   const glyph = entry(recommended.pfb);
   const encoded = {
     ...glyph,
@@ -35,10 +35,15 @@ test('주소 디코딩과 한글 정규화 이후 실제 기호의 경로 일치
     path: glyph.path.normalize('NFD').split('/').map(encodeURIComponent).join('/'),
   };
   assert.equal(lookup('pfb', [encoded]), encoded);
-  for (const path of ['./private-symbols/', './private-symbols/' + recommended.knit + '.svg',
-    'https://example.test/private-symbols/' + glyph.id + '.svg', './private-symbols/%', glyph.path + '?x=1']) {
+  const renamed = { ...glyph, path: './symbol-assets/knit/renamed.svg' };
+  assert.equal(lookup('pfb', [renamed]), renamed);
+  assert.equal(validAssetPath('./symbol-assets/crochet/%EC%82%AC%EC%8A%AC.svg', 'crochet'), true);
+  for (const path of ['./symbol-assets/knit/', './symbol-assets/crochet/other.svg',
+    'https://example.test/symbol-assets/knit/external.svg', './symbol-assets/knit/%.svg',
+    './symbol-assets/knit/%2e%2e/other.svg', './symbol-assets/knit/%2fother.svg', glyph.path + '?x=1']) {
     assert.equal(lookup('pfb', [{ ...glyph, path }]), null);
   }
+  assert.equal(lookup('pfb', [{ ...glyph, craft: 'crochet' }]), null);
 });
 
 test('실패한 연결이나 서술에 의존하는 기호의 원래 표기 유지', () => {

@@ -290,8 +290,6 @@ modelReturn.onclick=()=>{
 document.querySelector('#sample').onclick=()=>{document.dispatchEvent(new Event('pdf-reset'));source.value=sample;render();};
 render();
 
-document.addEventListener('reference-assets-ready',()=>render());
-
 document.addEventListener('pdf-ready',event=>{
   pdfPages=event.detail.pages;
   edition=event.detail.edition;

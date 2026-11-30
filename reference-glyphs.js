@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // 차트 코드와 원본 대바늘 기호의 대응. 코수나 방향을 짐작하는 대체 기호 없음.
+  // 차트 코드와 대바늘 SVG 기호의 대응.
   const recommended = Object.freeze({
     knit: '대바늘/[1코] 겉뜨기',
     purl: '대바늘/[1코] 안뜨기',
@@ -20,18 +20,27 @@
     C4B: '대바늘/[4코] 일본식)왼코 2코 교차뜨기',
   });
 
+  function validAssetPath(path, craft) {
+    if ((craft !== 'knit' && craft !== 'crochet') || typeof path !== 'string') return false;
+    const directory = './symbol-assets/' + craft + '/';
+    if (!path.startsWith(directory) || !path.endsWith('.svg') || /%2f|%5c/i.test(path)) return false;
+    try {
+      const file = decodeURIComponent(path.slice(directory.length));
+      return !/[\\?#\u0000-\u001f]/u.test(file)
+        && file.split('/').every(part => part && part !== '.' && part !== '..');
+    } catch {
+      return false;
+    }
+  }
+
   function lookup(code, entries) {
     if (typeof code !== 'string' || !Object.hasOwn(recommended, code) || !Array.isArray(entries)) return null;
     const id = recommended[code];
-    const filename = './private-symbols/' + id + '.svg';
-    return entries.find(entry => {
-      if (typeof entry?.id !== 'string' || entry.id.normalize('NFC') !== id || typeof entry.path !== 'string') return false;
-      try { return decodeURIComponent(entry.path).normalize('NFC') === filename; }
-      catch { return false; }
-    }) ?? null;
+    return entries.find(entry => entry?.craft === 'knit' && typeof entry.id === 'string'
+      && entry.id.normalize('NFC') === id && validAssetPath(entry.path, entry.craft)) ?? null;
   }
 
-  const api = { recommended, lookup };
+  const api = { recommended, lookup, validAssetPath };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else window.ReferenceGlyphs = api;
 })();
