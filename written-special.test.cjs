@@ -63,6 +63,8 @@ test('겹코에서 일반 겉뜨기로 표기한 지시는 해석 미리보기�
   const section = chart.sections[0];
   assert.equal(chart.complete, false);
   assert.equal(section.repeat.previewOnly, true);
+  assert.equal(section.repeat.cycleLength, 2);
+  assert.match(section.repeat.reviewLabel, /BRK/);
   assert.deepEqual(section.rows[1].cells.slice(0, 2), ['knit', 'slipOver']);
   assert.deepEqual(section.repeat.templateRows[0].cells.slice(0, 2), ['brk', 'slipOver']);
   assert.match(section.issues[0].message, /실이 얹힌 6코/);
@@ -88,4 +90,16 @@ test('원문 줄임 코수가 맞지 않을 때 추정 무늬를 만들지 않�
   assert.equal(chart.complete, false);
   assert.deepEqual(chart.sections.at(-1).rows, []);
   assert.match(chart.sections.at(-1).issues[0].message, /남은 코수/);
+});
+
+test('직전 무늬 열을 유지하라는 줄임 지시에서 홀수 반복의 열린 셀을 계산', () => {
+  const instructions = faux.replace('Decrease Round 1:', 'Keep faux fisherman’s rib pattern as established throughout decreases.\nDecrease Round 1:');
+  const chart = build([body(), instructions, crown], '작은 사이즈', {core});
+  assert.equal(chart.complete, true);
+  assert.equal(chart.fixedRows, 13);
+  const [, , top] = chart.sections;
+  const decrease = top.rows[4];
+  assert.deepEqual([decrease.before, decrease.after], [10, 8]);
+  assert.deepEqual([...decrease.cells].reverse(), ['knit','knitBelow','knit','k2tog','knitBelow','knit','knitBelow','k2tog']);
+  assert.equal(top.issues, undefined);
 });
