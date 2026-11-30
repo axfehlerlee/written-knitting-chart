@@ -1,0 +1,216 @@
+.document-view {
+  margin-top: 14px;
+}
+
+.document-navigation,
+.document-section-header,
+.document-row-navigation,
+.document-measured-input {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.document-navigation {
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 12px;
+}
+
+.document-navigation label,
+.document-measured label,
+.document-row-navigation {
+  font-size: 14px;
+}
+
+.document-navigation select {
+  max-width: 100%;
+  flex: 1 1 12em;
+}
+
+.document-section-header {
+  margin: 12px 0 8px;
+}
+
+.document-section-header h3 {
+  margin: 0 auto 0 0;
+}
+
+.document-section-header button {
+  height: 28px;
+  padding-inline: 7px;
+  font-size: 12px;
+}
+
+.document-notes {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.document-issues {
+  padding: .65rem .8rem;
+  border: 1px solid var(--panel-border);
+  border-radius: .5rem;
+  margin: .65rem 0;
+}
+
+#chart .document-marked-stitch {
+  border-bottom: 2px solid var(--accent);
+}
+
+.document-issues ul {
+  padding-inline-start: 1.35rem;
+  margin: .4rem 0;
+}
+
+.document-issues li + li {
+  margin-top: .4rem;
+}
+
+.document-issues button {
+  font-size: .8rem;
+}
+
+.document-measured {
+  background: var(--input);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.document-measured p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.document-measured-input {
+  margin-block: 7px;
+}
+
+.document-measured input {
+  width: 6em;
+  min-height: 36px;
+  border: 1px solid var(--control-border);
+  border-radius: 6px;
+  padding: 0 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+#document-measured-status {
+  color: var(--muted);
+}
+
+#document-measured-status.document-error {
+  color: var(--error);
+}
+
+.document-row-navigation {
+  margin-bottom: 8px;
+}
+
+.document-read-hint {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 7px;
+}
+
+.document-scroll {
+  max-height: 42rem;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+}
+
+.document-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.document-chart {
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+}
+
+.document-chart th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--surface);
+  border-bottom: 1px solid var(--panel-border);
+  border-right: 1px solid var(--grid);
+  padding: 3px 6px;
+}
+
+.document-chart th button {
+  background: transparent;
+}
+
+.document-chart th small {
+  margin-inline: 5px;
+}
+
+.document-chart td {
+  width: 20px;
+  min-width: 20px;
+  height: 28px;
+  padding: 0;
+  border-top: 0;
+  border-left: 0;
+}
+
+.document-chart .document-sample-row th,
+.document-chart .document-sample-row td {
+  border-bottom-style: dashed;
+}
+
+.document-chart .document-provisional-row th,
+.document-chart .document-provisional-row td {
+  border-bottom: 2px dashed var(--accent);
+}
+
+.document-legend,
+.document-legend-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.document-legend {
+  gap: 6px 12px;
+  margin-top: 10px;
+}
+
+.document-yarn {
+  border: 1px solid var(--control-border);
+  border-radius: 4px;
+  padding-inline: 6px;
+}
+
+.document-legend-mark {
+  min-width: 1em;
+  height: 1.1em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+#chart .document-image-mark {
+  font-size: 0;
+}
+
+.document-image-mark::before {
+  display: inline-block;
+  width: 14px;
+  height: 16px;
+  vertical-align: middle;
+  background: currentColor;
+  mask: var(--document-mark) center / contain no-repeat;
+  content: '';
+}

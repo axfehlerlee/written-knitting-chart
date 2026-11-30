@@ -72,7 +72,7 @@ fileInput.onchange=async()=>{
     }
     if(stamp!==revision)return;
     doc=opened;viewer.hidden=false;message.textContent=file.name;
-    document.dispatchEvent(new CustomEvent('pdf-ready',{detail:{pages,edition:jacketEditions[key]}}));
+    document.dispatchEvent(new CustomEvent('pdf-ready',{detail:{pages,edition:jacketEditions[key],fileName:file.name}}));
   }catch(error){if(stamp===revision){reset();message.textContent=error.name==='PasswordException'?'암호를 해제한 PDF를 선택하세요.':'PDF를 열 수 없어요. 파일을 확인하세요.';}}
 };
 let crop=null;
