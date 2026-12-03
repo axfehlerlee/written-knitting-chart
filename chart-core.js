@@ -215,9 +215,21 @@ const stitchToken=/^([KP])(\d*|ALL|TOMARKER|BEFOREMARKER\d+|LAST\d+)$/;
 const slipToken=/^SL(\d+)(F|B)?(K|P)?$/;
 const castRemainderCount=/((?:왼쪽\s*)?바늘에\s*)?(\d+)\s*코가?\s*남을\s*때까지\s*(?:(\d+)\s*코\s*)?(겉|안)뜨기/g;
 
+// Translate complete clauses before tokenizing, so their internal punctuation stays intact.
+const writtenCableClause=/(^|[\s,，;；])([1-9]\d?)\s*코를\s*보조\s*바늘에\s*옮겨\s*(?:편물\s*)?(앞|뒤)에\s*(?:두고|두기\s*[,，])\s*다음\s*([1-9]\d?)\s*코를\s*(겉|안)뜨기한\s*뒤\s*보조\s*바늘의\s*\2\s*코를\s*(겉|안)뜨기(?=\s*(?:[,，;；.。]|$))/g;
+
 function normalizeTokens(instruction) {
  const knitOrPurl=value=>/^(?:knit|겉)$/i.test(value)?'K':'P';
  return instruction
+  .replace(writtenCableClause,(_,separator,held,side,moved,first,last)=>{
+   const direction=side==='앞'?'F':'B';
+   const width=Number(held)+Number(moved);
+   const token=held===moved&&first==='겉'&&last==='겉'&&[2,4].includes(width)
+    ?'C'+width+direction
+    :'X'+held+'/'+moved+direction+'-'+knitOrPurl(first)+moved+knitOrPurl(last)+held;
+   return separator+token;
+  })
+  .replace(/(^|[\s,，;；])(MC\d?|CC\d?|[A-Z])\s*색(?:실)?\s*(?:으로|로)(?=\s|[,，])/gi,'$1YARN-$2 ')
   .replace(/[（(]\s*(?:가운데\s*코|center (?:sts|stitches)|see Notes)\s*[）)]/gi,'')
   .replace(/\bwith\s+(?:(?:yarn|colou?r)\s+([a-z])|(MC\d?|CC\d?))\b\s*[,，]?\s*/gi,(_,a,b)=>' YARN-'+(a||b)+' ')
   .replace(/\b(knit|purl)\s+to\s+(?:the\s+)?end of (?:the\s+)?row\s*,\s*slipping\s+(?:the\s+)?marker\s+as\s+you\s+come\s+to\s+it\b/gi,(_,stitch)=>{const k=knitOrPurl(stitch);return k+'TOMARKER SM '+k+'ALL';})
@@ -240,6 +252,7 @@ function normalizeTokens(instruction) {
   .replace(/\bturn\b|턴/gi,'TURN')
   .replace(/\bmake\s+(?:a\s+)?(?:DS|double stitch)\b/gi,'MAKEDS')
   .replace(/\b(knit|purl)\s+(?:the\s+)?(?:DS|double stitch)\b/gi,(_,stitch)=>knitOrPurl(stitch)+'DS')
+  .replace(/(\d+)\s*코\s*(겉|안)뜨기(?=\s*(?:[,，;；.。]|$))/g,(_,n,stitch)=>knitOrPurl(stitch)+n)
   .replace(/(겉|안)(?:뜨기)?\s+(\d+)(?:\s*코)?(?=\s*[,，;；.。]|$)/g,(_,stitch,n)=>knitOrPurl(stitch)+n)
   .toUpperCase().replace(/겉뜨기|겉/g,'K').replace(/안뜨기|안/g,'P').replace(/코/g,'')
   .split(/[\s,，·;；]+/).filter(Boolean);
