@@ -13,7 +13,14 @@ const reviewLabels = new Map([
   ['partial-repeat','마지막 반복을 일부 뜨는 해석 보기'],
   ['brioche-knit','실이 얹힌 코를 BRK로 뜨는 해석 보기'],
 ]);
-const sample = source.value;
+const sampleLanguage = document.querySelector('#sample-language');
+const samples = {
+  ko: '1단 (겉면): 겉뜨기 3코, 안뜨기 2코.\n2단 (안면): 안뜨기 5코.',
+  en: source.value,
+  fr: 'Rang 1 (endroit) : 3 mailles endroit, 2 mailles envers.\nRang 2 (envers) : 5 mailles envers.',
+  de: 'Reihe 1 (Hinreihe): 3 M rechts, 2 M links.\nReihe 2 (Rückreihe): 5 M links.',
+  ja: '1段目（表側）：表編み3目、裏編み2目。\n2段目（裏側）：裏編み5目。',
+};
 const scopeControls = document.querySelector('#scope-controls');
 const useSelection = document.querySelector('#use-selection');
 const useAll = document.querySelector('#use-all');
@@ -288,11 +295,11 @@ modelReturn.onclick=()=>{
   document.querySelector('#model-preview').focus();
 };
 document.querySelector('#sample').onclick=()=>{
-  const editedSource=source.value.trim()&&source.value!==sample;
+  const editedSource=source.value.trim()&&!Object.values(samples).includes(source.value);
   if((pdfPages||editedSource)
       &&!window.confirm('예제를 열면 열어 둔 PDF와 입력한 원문이 바뀌어요. 예제를 열까요?'))return;
   document.dispatchEvent(new Event('pdf-reset'));
-  source.value=sample;
+  source.value=samples[sampleLanguage.value];
   render();
 };
 render();
