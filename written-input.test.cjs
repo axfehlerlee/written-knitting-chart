@@ -202,3 +202,41 @@ test('다른 구간에서 코를 잡은 실을 브리오슈 시작 실로 가져
     {startStitches:4});
   assert.equal(row.colors,undefined);
 });
+
+test('한영 혼합 도안의 교차, 색과 제자리뜨기를 같은 열에 배치', () => {
+  const korean = [
+    '1단 (겉면): A색으로 겉뜨기 1코, 2코를 보조바늘에 옮겨 편물 앞에 두고 다음 2코를 겉뜨기한 뒤 보조바늘의 2코를 겉뜨기, B색실로 3코 안뜨기.',
+    '2단 (안면): B색으로 3코 안뜨기, A색으로 5코 안뜨기.',
+    '3단 (겉면): 겉뜨기 5코, 턴.',
+    '4단 (안면): 안뜨기 2코, 턴.',
+    '5단 (겉면): 끝까지 겉뜨기.',
+    '6단 (안면): 끝까지 안뜨기.',
+  ];
+  const english = [
+    'Row 1 (RS): With Color A, K1, C4F, with Color B, P3.',
+    'Row 2 (WS): With Color B, P3, with Color A, P5.',
+    'Row 3 (RS): K5, turn.',
+    'Row 4 (WS): P2, turn.',
+    'Row 5 (RS): Knit to end.',
+    'Row 6 (WS): Purl to end.',
+  ];
+  const options = {startStitches:8, shortRowMethod:'german'};
+  const rows = makeDraft([korean.join('\n')],options);
+  const chart = ({cells,colors,spans,short,after}) => ({cells,colors,spans,short,after});
+  assert.deepEqual(rows.map(chart),makeDraft([english.join('\n')],options).map(chart));
+  assert.deepEqual(rows[0].spans,[1,1,1,4,0,0,0,1]);
+  assert.deepEqual(rows[0].colors,['B','B','B','A','A','A','A','A']);
+  assert.deepEqual(rows[1].colors,rows[0].colors);
+  assert.deepEqual(rows.slice(2).map(row=>row.short.turnAt),[3,5,null,null]);
+  assert.deepEqual(rows.slice(2).map(row=>row.short.doubles),[[],[3],[5],[]]);
+});
+
+test('불완전한 교차 지시와 잘못된 보조바늘 코수는 원문 단에서 확인', () => {
+  for (const instruction of [
+    '꽈배기 뜨기',
+    '2코를 보조바늘에 옮겨 다음 2코를 겉뜨기한 뒤 보조바늘의 2코를 겉뜨기',
+    '2코를 보조바늘에 옮겨 편물 뒤에 두고 다음 2코를 겉뜨기한 뒤 보조바늘의 3코를 겉뜨기',
+  ]) {
+    assert.throws(()=>makeDraft([`1단 (겉면): ${instruction}.`],{startStitches:4}),/1쪽 1단/);
+  }
+});
