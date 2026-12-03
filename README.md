@@ -25,6 +25,8 @@ Row 4 (WS): K2, P3 (5)
 
 [![L 사이즈로 그린 4단 예제 차트](docs/images/text-chart.webp)](docs/images/text-chart.webp)
 
+배색은 `A색으로 겉뜨기 2코, B색으로 겉뜨기 3코`처럼 바뀌는 위치에 색을 적습니다. 색은 사용하는 단마다 명시합니다. 교차는 `C4F` 또는 `2코를 보조바늘에 옮겨 편물 앞에 두고 다음 2코를 겉뜨기한 뒤 보조바늘의 2코를 겉뜨기`처럼 앞·뒤와 코수를 모두 적습니다.
+
 ## 2. PDF 전체와 선택한 단 대조하기
 
 1. **PDF 열기**에서 파일을 고릅니다. [두 쪽짜리 연습용 PDF](https://axfehlerlee.github.io/written-knitting-chart/examples/guide-swatch.pdf)로 따라 해 볼 수 있습니다.
