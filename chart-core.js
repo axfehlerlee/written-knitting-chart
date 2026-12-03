@@ -15,6 +15,18 @@ function sectionSize(line){
 const pieceHeading=/^(?:뒤판|앞판|왼쪽 앞판|오른쪽 앞판|몸통|소매|back|front|body|sleeves?)$/i;
 const instructionStart=/^(?:(?:rows?|rounds?|rnds?)\s*\d|\d+\s*(?:단|라운드)|repeat\b|반복)/i;
 const writtenRow=/^(?:(row|round|rnd)\s*(\d+)|(\d+)\s*(단|라운드))\s*(?:[(（]?\s*(RS|WS|right\s+side|wrong\s+side|겉면|안면)\s*[)）]?\s*)?[:：]\s*(.+)$/i;
+const localizedRow=/^(?:(rang|tour|reihe|runde)\s+(\d+)|(\d+)\s*(段目?|周目?))\s*(?:[(（]\s*(endroit|envers|hinreihe|rückreihe|表|裏|表側|裏側)\s*[)）])?\s*[:：]\s*(.+)$/i;
+const localizedInstructionStart=/^(?:(?:rang|tour|reihe|runde)\s+\d|\d+\s*(?:段|周))/i;
+
+function localizedRowHeader(line) {
+ const match=localizedRow.exec(line);
+ if(!match)return line;
+ const [,kind,westernNumber,japaneseNumber,japaneseKind,side,work]=match;
+ const round=/^(tour|runde|周目?)$/i.test(kind||japaneseKind);
+ const face=side?(/^(endroit|hinreihe|表側?)$/i.test(side)?' RS':' WS'):'';
+ return (round?'Rnd ':'Row ')+(westernNumber||japaneseNumber)+face+': '+work;
+}
+
 const briocheRow=/^brioche\s+(?:set[- ]?up\s+(?:rnd|round)\s+([12])|(knit|purl)\s+(?:rnd|round))\s*[:：]\s*(.+)$/i;
 const castOnColor=/^with\s+(?:main\s+color\s+|MC)(\d)\b.*\bcast on\b/i;
 const roundRepeatTail=/\b(?:repeat|until the|end of)\s*$/i;
@@ -36,7 +48,7 @@ function briocheText(text,kind,castColor) {
   .replace(/\.\s+drop\s+(?:main\s+color\s+|MC)\d,\s+do\s+not\s+cut[.。]?$/i,'');
  return kind==='setup-1'&&castColor&&work.startsWith('*')?'With MC'+castColor+' '+work:work;
 }
-const trailingComma=/[,，]$/;
+const trailingComma=/[,，、]$/;
 const unfinishedPhrase=/\b(?:to (?:the )?last(?:\s+\d+)?|to the|as you come(?: to)?|remove|place)\s*$/i;
 const continuationPhrase=/^(?:코가?\s*)?남을\s*때까지(?=\s|$)|^(?:stitches?|sts)\s+on the (?:left )?needle\b/i;
 const stitchContinuation=/^(?:[KP]\d+\b|M1[LR]\b|(?:겉|안)\s*\d+|[（(]\s*(?:\d|see Notes\b)|,|，)/i;
@@ -89,7 +101,7 @@ function extract(pages,size,selection=null){
   let castColor=null;
   for(let j=0;j<lines.length;j++){
    if(j>lastLine)break;
-   const line=lines[j];
+   const line=localizedRowHeader(lines[j]);
    const heading=sectionSize(line);
    if(heading){
     castColor=null;
@@ -134,7 +146,7 @@ function extract(pages,size,selection=null){
    const match=line.match(writtenRow);
    const named=line.match(briocheRow);
    if(!match&&!named){
-    if(selectedPage&&j>=firstLine&&instructionStart.test(line))addPending((i+1)+'쪽 '+line);
+    if(selectedPage&&j>=firstLine&&(instructionStart.test(line)||localizedInstructionStart.test(line)))addPending((i+1)+'쪽 '+line);
     continue;
    }
    const previous=faces.get(piece);
@@ -159,7 +171,7 @@ function extract(pages,size,selection=null){
      (/\*\s*$/.test(instruction)&&/^repeat\b/i.test(next))
     );
     const yarnNote=brioche&&/\bdo not$/i.test(instruction)&&/^cut[.。]?$/i.test(next);
-    if(!inlineRepeat&&!wholeRepeat&&(instructionStart.test(next)||briocheRow.test(next)||sectionSize(next)||pieceHeading.test(next)))break;
+    if(!inlineRepeat&&!wholeRepeat&&(instructionStart.test(next)||localizedInstructionStart.test(next)||briocheRow.test(next)||sectionSize(next)||pieceHeading.test(next)))break;
     const continues=wholeRepeat||yarnNote||(!sentenceEnd.test(instruction)&&(continuationPhrase.test(next)||stitchContinuation.test(next)));
     if(!trailingComma.test(instruction)&&!unfinishedPhrase.test(instruction)&&!continues)break;
     instruction+=' '+next;
@@ -221,6 +233,14 @@ const writtenCableClause=/(^|[\s,，;；])([1-9]\d?)\s*코를\s*보조\s*바늘�
 function normalizeTokens(instruction) {
  const knitOrPurl=value=>/^(?:knit|겉)$/i.test(value)?'K':'P';
  return instruction
+  .replace(/(^|[\s,，、;；])([1-9]\d*)\s*(?:mailles?\s+)?(endroit|envers)(?=\s*[,，、;；.。]|$)/gi,
+   (_,separator,count,side)=>separator+(/^endroit$/i.test(side)?'K':'P')+count)
+  .replace(/(^|[\s,，、;；])([1-9]\d*)\s*(?:masche[n]?\s+|m\.?\s+)?(rechts|links)(?=\s*[,，、;；.。]|$)/gi,
+   (_,separator,count,side)=>separator+(/^rechts$/i.test(side)?'K':'P')+count)
+  .replace(/(^|[\s,，、;；])(表編み|裏編み)\s*([1-9]\d*)\s*目(?=\s*[,，、;；.。]|$)/g,
+   (_,separator,side,count)=>separator+(side==='表編み'?'K':'P')+count)
+  .replace(/(^|[\s,，、;；])([1-9]\d*)\s*目\s*(表編み|裏編み)(?=\s*[,，、;；.。]|$)/g,
+   (_,separator,count,side)=>separator+(side==='表編み'?'K':'P')+count)
   .replace(writtenCableClause,(_,separator,held,side,moved,first,last)=>{
    const direction=side==='앞'?'F':'B';
    const width=Number(held)+Number(moved);
@@ -255,7 +275,7 @@ function normalizeTokens(instruction) {
   .replace(/(\d+)\s*코\s*(겉|안)뜨기(?=\s*(?:[,，;；.。]|$))/g,(_,n,stitch)=>knitOrPurl(stitch)+n)
   .replace(/(겉|안)(?:뜨기)?\s+(\d+)(?:\s*코)?(?=\s*[,，;；.。]|$)/g,(_,stitch,n)=>knitOrPurl(stitch)+n)
   .toUpperCase().replace(/겉뜨기|겉/g,'K').replace(/안뜨기|안/g,'P').replace(/코/g,'')
-  .split(/[\s,，·;；]+/).filter(Boolean);
+  .split(/[\s,，、·;；]+/).filter(Boolean);
 }
 
 function rowTokens(text) {

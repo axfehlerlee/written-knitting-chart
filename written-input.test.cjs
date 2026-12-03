@@ -240,3 +240,22 @@ test('불완전한 교차 지시와 잘못된 보조바늘 코수는 원문 단�
     assert.throws(()=>makeDraft([`1단 (겉면): ${instruction}.`],{startStitches:4}),/1쪽 1단/);
   }
 });
+
+test('프랑스어·독일어·일본어 평면 단과 원형 라운드를 같은 차트로 해석', () => {
+  const patterns = [
+    ['Row 1 (RS): K3, P2.', 'Row 2 (WS): P5.', 'Row 3 (RS): K4, P1.'],
+    ['Rang 1 (endroit) : 3 mailles endroit, 2 mailles envers.', 'Rang 2 (envers) : 5 mailles envers.', 'Rang 3 (endroit) : 4 endroit, 1 maille envers.'],
+    ['Reihe 1 (Hinreihe): 3 M rechts, 2 M links.', 'Reihe 2 (Rückreihe): 5 Maschen links.', 'Reihe 3 (Hinreihe): 4 rechts, 1 Masche links.'],
+    ['1段目（表側）：表編み3目、裏編み2目。', '2段目（裏側）：5目裏編み。', '3段（表）：4目表編み、1目裏編み。'],
+  ];
+  const chart = lines => makeDraft([lines.join('\n')]).map(({face, cells}) => [face,cells]);
+  for (const lines of patterns.slice(1)) assert.deepEqual(chart(lines),chart(patterns[0]));
+  for (const line of ['Tour 1 : 3 endroit, 2 envers.', 'Runde 1: 3 rechts, 2 links.', '1周目：表編み3目、裏編み2目。']) {
+    assert.deepEqual(chart([line]),chart(['Rnd 1: K3, P2.']));
+  }
+});
+
+test('지원하지 않는 외국어 단 지시와 겉면·안면 누락은 원문 확인', () => {
+  assert.match(extract(['Reihe 1: 3 rechts.'],'공통').pending[0],/겉면·안면/);
+  assert.throws(()=>makeDraft(['1段目（表）：右上2目一度。']),/1쪽 1단/);
+});
